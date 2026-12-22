@@ -1,6 +1,14 @@
 'use client';
 
-import { CalendarCheck, Lock, ShieldCheck, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarCheck,
+  Clock,
+  KeyRound,
+  Lock,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import {
   motion,
   useReducedMotion,
@@ -24,6 +32,7 @@ interface CourseItem {
   seatsTaken: number;
   startDate: string;
   instructorName: string;
+  instructorInitials: string;
   coverUrl: string;
 }
 
@@ -41,6 +50,7 @@ const FEATURED_COHORTS: CourseItem[] = [
     seatsTaken: 18,
     startDate: '2027-01-10',
     instructorName: 'Tariq Hasan',
+    instructorInitials: 'TH',
     coverUrl: '/courses/nextjs-express.jpg',
   },
   {
@@ -56,6 +66,7 @@ const FEATURED_COHORTS: CourseItem[] = [
     seatsTaken: 15,
     startDate: '2027-01-17',
     instructorName: 'Tariq Hasan',
+    instructorInitials: 'TH',
     coverUrl: '/courses/system-design.jpg',
   },
   {
@@ -71,34 +82,31 @@ const FEATURED_COHORTS: CourseItem[] = [
     seatsTaken: 19,
     startDate: '2027-01-20',
     instructorName: 'Tariq Hasan',
+    instructorInitials: 'TH',
     coverUrl: '/courses/ui-motion.jpg',
   },
 ];
 
-const STUDENT_BENEFITS = [
+const GUARANTEES = [
   {
-    title: 'Capped Cohorts, Real Accountability',
-    description:
-      'Every batch has a strict seat limit so instructors know your name, answer questions live, and keep you on track.',
-    icon: Users,
-  },
-  {
-    title: 'Guaranteed Seat Locks (30-Min Hold)',
-    description:
-      'Your seat is reserved atomically the moment you click Enroll—no overbooking or losing your spot mid-checkout.',
+    title: 'Atomic Seat Locks',
+    subtitle: 'MongoDB transactions prevent overbooking',
     icon: Lock,
   },
   {
-    title: 'Structured Schedule & Milestones',
-    description:
-      'Know the exact start date, class days, and module-by-module curriculum upfront, tracked in your Student Dashboard.',
-    icon: CalendarCheck,
+    title: '30-Minute Hold Window',
+    subtitle: 'Safe checkout window before seat release',
+    icon: Clock,
   },
   {
-    title: 'Verified Payments & Fast Check-In',
-    description:
-      'Pay safely on SSLCommerz (zero card fields on our site) and get a 6-digit enrollment code for instant class verification.',
+    title: 'SSLCommerz Verified',
+    subtitle: 'Server-side val_id & amount validation',
     icon: ShieldCheck,
+  },
+  {
+    title: 'First-Party Sessions',
+    subtitle: 'Secure httpOnly cookie authentication',
+    icon: KeyRound,
   },
 ];
 
@@ -232,67 +240,57 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 2A: Guarantees Strip */}
-      <section className="w-full border-y border-gray-100 bg-gray-50">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-              Atomic Seat Locks
-            </p>
-            <p className="mt-1 text-xs text-gray-600">
-              MongoDB transactions prevent overbooking
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-              30-Minute Hold Window
-            </p>
-            <p className="mt-1 text-xs text-gray-600">
-              Safe checkout window before seat release
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-              SSLCommerz Verified
-            </p>
-            <p className="mt-1 text-xs text-gray-600">
-              Server-side val_id &amp; amount validation
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-              First-Party Sessions
-            </p>
-            <p className="mt-1 text-xs text-gray-600">
-              Secure httpOnly cookie authentication
-            </p>
-          </div>
+      {/* Section 2: Guarantees Bar */}
+      <section className="w-full border-y border-gray-200/80 bg-gray-50/80">
+        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-4">
+          {GUARANTEES.map((g) => {
+            const Icon = g.icon;
+            return (
+              <div
+                key={g.title}
+                className="flex items-start gap-3.5 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-2xs"
+              >
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Icon className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-gray-900">
+                    {g.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-gray-500">{g.subtitle}</p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Section 2B: Featured Live Cohorts */}
-      <section className="w-full bg-white py-16">
+      {/* Section 3: Featured Live Cohorts */}
+      <section className="w-full bg-white py-20">
         <div className="mx-auto max-w-7xl px-4">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Open Batches
+              </span>
               <BlurText
                 as="h2"
                 text="Featured Live Cohorts"
-                className="text-2xl font-bold text-brand-gradient sm:text-3xl"
+                className="mt-1 text-3xl font-bold tracking-tight text-brand-gradient sm:text-4xl"
               />
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1.5 text-sm text-gray-500">
                 Live seats updated atomically on every reservation
               </p>
             </div>
             <Link
               href="/courses"
-              className="text-sm font-semibold text-emerald-700 hover:underline"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-800 transition hover:border-emerald-300 hover:text-emerald-800"
             >
-              View all courses →
+              View all courses <ArrowRight className="size-4" />
             </Link>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURED_COHORTS.map((course) => {
               const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
               const fillPct = Math.min(
@@ -311,49 +309,54 @@ export default function HomePage() {
                 >
                   <Link
                     href={`/courses/${course.slug}`}
-                    className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:border-teal-400"
+                    className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:border-teal-400 hover:shadow-md"
                   >
                     <div>
-                      <div className="aspect-video w-full overflow-hidden bg-gray-100">
+                      <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
                         <img
                           src={course.coverUrl}
                           alt={course.title}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                         />
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 shadow-xs backdrop-blur">
+                          <span className="size-1.5 rounded-full bg-[#40E59D]" />
+                          {seatsLeft} seats left
+                        </span>
                       </div>
+
                       <div className="p-6 pb-0">
                         <div className="flex items-center justify-between text-xs font-medium text-gray-500">
-                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
+                          <span className="rounded-md bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">
                             {course.category}
                           </span>
                           <span>{course.level}</span>
                         </div>
-                        <h3 className="mt-3 text-lg font-bold text-gray-900">
+                        <h3 className="mt-3 text-lg font-bold text-gray-900 group-hover:text-emerald-800">
                           {course.title}
                         </h3>
                         <p className="mt-2 line-clamp-2 text-sm text-gray-600">
                           {course.summary}
                         </p>
-                        <p className="mt-3 text-xs text-gray-500">
-                          {course.instructorName} • Starts{' '}
-                          {new Date(course.startDate).toLocaleDateString()}
-                        </p>
+
+                        <div className="mt-4 flex items-center gap-2.5">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-[#40E59D]/25 text-xs font-bold text-emerald-900">
+                            {course.instructorInitials}
+                          </span>
+                          <span className="text-xs text-gray-600">
+                            {course.instructorName} • Starts{' '}
+                            {new Date(course.startDate).toLocaleDateString()}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="mt-5 space-y-2 border-t border-gray-100 px-6 pb-6 pt-4">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-bold text-gray-900">
+                    <div className="mt-5 space-y-2.5 border-t border-gray-100 px-6 pb-6 pt-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-lg font-bold text-gray-950">
                           ৳{course.price.toLocaleString()}
                         </span>
-                        <span
-                          className={`text-xs font-semibold ${
-                            seatsLeft > 0 ? 'text-emerald-700' : 'text-red-600'
-                          }`}
-                        >
-                          {seatsLeft > 0
-                            ? `${seatsLeft} of ${course.capacity} seats left`
-                            : 'Cohort Full'}
+                        <span className="text-xs font-semibold text-emerald-700">
+                          {fillPct}% filled ({seatsLeft}/{course.capacity} open)
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
@@ -371,62 +374,228 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 3: Student Benefits with Scroll-Driven Color & Reveal */}
+      {/* Section 4: Bento Student Benefits with Scroll-Driven Color Transition */}
       <motion.section
         ref={benefitsRef}
         style={{
           backgroundColor: prefersReducedMotion ? '#ecfdf5' : benefitsBg,
         }}
-        className="w-full border-t border-emerald-100 py-20"
+        className="w-full border-y border-emerald-100 py-20"
       >
         <div className="mx-auto max-w-7xl px-4">
-          <div className="mb-12 max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-              Why First Bench
-            </span>
-            <h2 className="mt-2 text-2xl font-bold text-brand-gradient sm:text-3xl">
-              Built for students who finish what they start
-            </h2>
-            <p className="mt-2 text-sm text-gray-600 sm:text-base">
-              Skip lonely video playlists. Every cohort pairs small-group
-              accountability with reliable seat reservations and verified
-              checkout.
-            </p>
+          <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Why First Bench
+              </span>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-brand-gradient sm:text-4xl">
+                Built for students who finish what they start
+              </h2>
+              <p className="mt-2 text-sm text-gray-600 sm:text-base">
+                Skip lonely video playlists. Every cohort pairs small-group
+                accountability with atomic seat reservations and verified
+                checkout.
+              </p>
+            </div>
+            <Link
+              href="/register"
+              className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-[#40E59D] px-5 py-2.5 text-sm font-semibold text-gray-950 transition hover:bg-[#34d38e]"
+            >
+              Join as Student <ArrowRight className="size-4" />
+            </Link>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            {STUDENT_BENEFITS.map((benefit, idx) => {
-              const Icon = benefit.icon;
-              return (
-                <motion.div
-                  key={benefit.title}
-                  initial={
-                    prefersReducedMotion ? false : { opacity: 0, y: 24 }
-                  }
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{
-                    duration: 0.45,
-                    delay: prefersReducedMotion ? 0 : idx * 0.08,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className="rounded-2xl border border-emerald-200/70 bg-white/95 p-6 shadow-xs backdrop-blur"
-                >
+            {/* Benefit 01 */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col justify-between rounded-2xl border border-emerald-200/80 bg-white/95 p-7 shadow-xs backdrop-blur"
+            >
+              <div>
+                <div className="flex items-center justify-between">
                   <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#40E59D]/20 text-emerald-800">
-                    <Icon className="size-5" />
+                    <Users className="size-5" />
                   </div>
-                  <h3 className="mt-4 text-lg font-bold text-gray-900">
-                    {benefit.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                    {benefit.description}
-                  </p>
-                </motion.div>
-              );
-            })}
+                  <span className="font-mono text-xs font-bold text-emerald-700">
+                    01
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-gray-900">
+                  Capped Cohorts, Real Accountability
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                  Every batch has a strict seat limit so instructors know your
+                  name, review your progress, and answer questions live.
+                </p>
+              </div>
+              <div className="mt-6 flex items-center gap-1.5 rounded-xl border border-gray-100 bg-gray-50 p-3">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-2.5 flex-1 rounded-full ${
+                      i < 9 ? 'bg-[#40E59D]' : 'bg-gray-200'
+                    }`}
+                  />
+                ))}
+                <span className="ml-2 font-mono text-[11px] font-semibold text-gray-600">
+                  Capped
+                </span>
+              </div>
+            </motion.div>
+
+            {/* Benefit 02 */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{
+                duration: 0.45,
+                delay: prefersReducedMotion ? 0 : 0.08,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="flex flex-col justify-between rounded-2xl border border-emerald-200/80 bg-white/95 p-7 shadow-xs backdrop-blur"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#40E59D]/20 text-emerald-800">
+                    <Lock className="size-5" />
+                  </div>
+                  <span className="font-mono text-xs font-bold text-emerald-700">
+                    02
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-gray-900">
+                  Guaranteed Seat Locks (30-Min Hold)
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                  Your seat is locked inside a MongoDB transaction the moment
+                  you click Enroll—no overbooking or lost spots mid-checkout.
+                </p>
+              </div>
+              <div className="mt-6 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-4 py-2.5 text-xs">
+                <span className="font-medium text-emerald-900">
+                  Atomic seat hold active
+                </span>
+                <span className="rounded-md bg-white px-2 py-0.5 font-mono font-bold text-emerald-700 shadow-2xs">
+                  30:00
+                </span>
+              </div>
+            </motion.div>
+
+            {/* Benefit 03 */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{
+                duration: 0.45,
+                delay: prefersReducedMotion ? 0 : 0.16,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="flex flex-col justify-between rounded-2xl border border-emerald-200/80 bg-white/95 p-7 shadow-xs backdrop-blur"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#40E59D]/20 text-emerald-800">
+                    <CalendarCheck className="size-5" />
+                  </div>
+                  <span className="font-mono text-xs font-bold text-emerald-700">
+                    03
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-gray-900">
+                  Structured Schedule &amp; Milestones
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                  Know the exact start date, class days, and syllabus upfront,
+                  and track every status change from pending to completed.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2 text-[11px] font-semibold">
+                <span className="rounded-full bg-gray-100 px-3 py-1 text-gray-700">
+                  1. Reserve
+                </span>
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">
+                  2. Pay
+                </span>
+                <span className="rounded-full bg-[#40E59D] px-3 py-1 text-gray-950">
+                  3. Approved
+                </span>
+              </div>
+            </motion.div>
+
+            {/* Benefit 04 */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{
+                duration: 0.45,
+                delay: prefersReducedMotion ? 0 : 0.24,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="flex flex-col justify-between rounded-2xl border border-emerald-200/80 bg-white/95 p-7 shadow-xs backdrop-blur"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#40E59D]/20 text-emerald-800">
+                    <ShieldCheck className="size-5" />
+                  </div>
+                  <span className="font-mono text-xs font-bold text-emerald-700">
+                    04
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-gray-900">
+                  Verified Payments &amp; Fast Check-In
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                  Pay safely on SSLCommerz (zero card fields on our site) and
+                  receive a 6-digit enrollment code for instant verification.
+                </p>
+              </div>
+              <div className="mt-6 flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 px-4 py-2.5">
+                <span className="text-xs font-medium text-gray-600">
+                  Check-in code
+                </span>
+                <span className="font-mono text-sm font-bold tracking-[0.25em] text-gray-900">
+                  482915
+                </span>
+              </div>
+            </motion.div>
           </div>
         </div>
       </motion.section>
+
+      {/* Section 5: Final Conversion Banner */}
+      <section className="w-full bg-gradient-to-r from-[#047857] to-[#0F766E] py-16 text-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-2xl font-bold sm:text-3xl">
+              Ready to claim your bench?
+            </h2>
+            <p className="mt-1.5 text-sm text-emerald-100">
+              Explore live cohorts or create a student account in seconds.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/courses"
+              className="rounded-xl bg-[#40E59D] px-6 py-3 text-sm font-semibold text-gray-950 transition hover:bg-[#34d38e]"
+            >
+              Browse Courses
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-xl border border-white/40 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              Create Account
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
