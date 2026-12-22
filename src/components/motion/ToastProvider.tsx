@@ -35,8 +35,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ pushToast }}>
       {children}
       <div
-        className={`pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-6 ${
-          activeCount === 0 ? 'hidden' : ''
+        className={`pointer-events-none fixed inset-x-0 bottom-20 z-50 justify-center px-4 md:bottom-6 ${
+          activeCount === 0 ? 'hidden' : 'flex'
         }`}
       >
         <div className="pointer-events-auto">
