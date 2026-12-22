@@ -135,12 +135,16 @@ export default function HomePage() {
             <span className="block">of online learning</span>
             <span className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-x-4">
               <span>is</span>
-              <BenchIcon />
-              <span className="font-semibold text-gray-950">small cohorts</span>
+              <span className="inline-flex items-center gap-2 sm:gap-3">
+                <BenchIcon />
+                <span className="font-semibold text-gray-950">small cohorts</span>
+              </span>
               <span>+</span>
-              <AccountabilitySparkIcon />
-              <span className="font-semibold text-gray-950">
-                real accountability
+              <span className="inline-flex items-center gap-2 sm:gap-3">
+                <AccountabilitySparkIcon />
+                <span className="font-semibold text-gray-950">
+                  real accountability
+                </span>
               </span>
             </span>
           </h1>
