@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { RollingStepper } from 'motion-brew/rolling-stepper';
+import { SlideCommit } from 'motion-brew/slide-commit';
 import { z } from 'zod';
 import { Navbar } from '@/components/shared/Navbar';
 import { apiFetch } from '@/lib/api';
@@ -33,6 +35,7 @@ interface EnrollmentItem {
 function CheckoutContent() {
   const params = useParams<{ enrollmentId: string }>();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [step, setStep] = useState(2);
 
   const { data: enrollmentsRes, isLoading } = useQuery({
     queryKey: ['my-enrollments'],
@@ -46,6 +49,8 @@ function CheckoutContent() {
   const {
     register,
     handleSubmit,
+    getValues,
+    trigger,
     formState: { errors },
   } = useForm<BillingInput>({
     resolver: zodResolver(billingSchema),
@@ -61,6 +66,7 @@ function CheckoutContent() {
         }),
       }),
     onSuccess: (res) => {
+      setStep(3);
       window.location.href = res.data.gatewayUrl;
     },
     onError: (err) => {
@@ -75,13 +81,23 @@ function CheckoutContent() {
       <Navbar />
       <main className="mx-auto max-w-xl px-4 py-12">
         <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-          <h1 className="text-2xl font-bold text-brand-gradient">
-            Complete Enrollment
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Enter your billing details to proceed to SSLCommerz. Card details
-            are entered only on the SSLCommerz checkout page.
-          </p>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-brand-gradient">
+                Complete Enrollment
+              </h1>
+              <p className="mt-1 text-xs text-gray-500">
+                Billing details only — card details are entered on SSLCommerz.
+              </p>
+            </div>
+            <RollingStepper
+              value={step}
+              min={1}
+              max={3}
+              label="Checkout Step"
+              onValueChange={setStep}
+            />
+          </div>
 
           {isLoading && (
             <div className="mt-6 h-24 animate-pulse rounded-xl bg-gray-100" />
@@ -173,17 +189,20 @@ function CheckoutContent() {
                   )}
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={
-                    payMutation.isPending || enrollment.status !== 'pending'
-                  }
-                  className="w-full rounded-xl bg-[#40E59D] px-4 py-3 text-sm font-semibold text-gray-950 transition hover:bg-[#34d38e] disabled:opacity-50"
-                >
-                  {payMutation.isPending
-                    ? 'Redirecting to SSLCommerz...'
-                    : `Pay ৳${enrollment.amount.toLocaleString()} with SSLCommerz`}
-                </button>
+                <div className="pt-2">
+                  <SlideCommit
+                    label={`Slide to pay ৳${enrollment.amount.toLocaleString()}`}
+                    pendingLabel="Connecting to SSLCommerz..."
+                    doneLabel="Redirecting..."
+                    onCommit={async () => {
+                      const valid = await trigger();
+                      if (!valid) {
+                        throw new Error('Please complete billing fields');
+                      }
+                      await payMutation.mutateAsync(getValues());
+                    }}
+                  />
+                </div>
               </form>
             </>
           )}

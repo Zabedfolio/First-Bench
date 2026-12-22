@@ -1,7 +1,21 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
+import { ActivityGrid } from 'motion-brew/activity-grid';
+import { ChannelMix } from 'motion-brew/channel-mix';
+import { DeviceTraffic } from 'motion-brew/device-traffic';
+import { HoldToConfirm } from 'motion-brew/hold-to-confirm';
+import { MetricSplit } from 'motion-brew/metric-split';
+import { MixChart } from 'motion-brew/mix-chart';
+import { RangeChart } from 'motion-brew/range-chart';
+import { useToast } from '@/components/motion/ToastProvider';
 import { apiFetch } from '@/lib/api';
+
+const LiquidMetalCard = dynamic(
+  () => import('motion-brew/liquid-metal-card').then((m) => m.LiquidMetalCard),
+  { ssr: false }
+);
 
 interface AdminStats {
   usersByRole: Record<string, number>;
@@ -29,6 +43,7 @@ interface AdminPayment {
 
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
+  const { pushToast } = useToast();
 
   const { data: stats } = useQuery({
     queryKey: ['admin-stats'],
@@ -52,8 +67,16 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({ role: payload.role }),
       }),
     onSuccess: () => {
+      pushToast({ kind: 'success', title: 'User role updated' });
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    },
+    onError: (err) => {
+      pushToast({
+        kind: 'error',
+        title: 'Role update failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 
@@ -64,9 +87,21 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({ isBlocked: payload.isBlocked }),
       }),
     onSuccess: () => {
+      pushToast({ kind: 'info', title: 'User access updated' });
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     },
+    onError: (err) => {
+      pushToast({
+        kind: 'error',
+        title: 'Block update failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
+
+  const studentCount = stats?.usersByRole?.student ?? 0;
+  const instructorCount = stats?.usersByRole?.instructor ?? 0;
+  const adminCount = stats?.usersByRole?.admin ?? 0;
 
   return (
     <div className="space-y-8">
@@ -79,35 +114,50 @@ export default function AdminDashboardPage() {
         </p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Students</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {stats?.usersByRole?.student ?? 0}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Instructors</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {stats?.usersByRole?.instructor ?? 0}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Total Revenue</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            ৳{(stats?.totalRevenue ?? 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Paid / Approved</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {(stats?.enrollmentsByStatus?.paid ?? 0) +
-              (stats?.enrollmentsByStatus?.approved ?? 0) +
-              (stats?.enrollmentsByStatus?.completed ?? 0)}
-          </p>
-        </div>
+      <section className="grid gap-6 lg:grid-cols-2">
+        <MetricSplit
+          title="Users by Role"
+          subtitle="Live distribution across First Bench"
+          color="#14B8A6"
+          metrics={['Students', 'Instructors', 'Admins']}
+          periods={[
+            {
+              label: 'All Time',
+              values: [studentCount, instructorCount, adminCount],
+            },
+          ]}
+        />
+        <LiquidMetalCard
+          title={`৳${(stats?.totalRevenue ?? 0).toLocaleString()}`}
+          revealTitle="Verified Revenue"
+          subtitle="Total SSLCommerz confirmed payments"
+        />
       </section>
 
+      <section className="grid gap-6 lg:grid-cols-2">
+        <MixChart title="Enrollments by Category" unit="seats" decimals={0} />
+        <RangeChart
+          title="Revenue by Date"
+          unit="BDT"
+          color="#14B8A6"
+          data={
+            stats?.revenueOverTime?.length
+              ? stats.revenueOverTime.map((r) => ({
+                  date: new Date(r.date),
+                  ranges: [[0, r.amount]],
+                }))
+              : undefined
+          }
+        />
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-3">
+        <ChannelMix />
+        <DeviceTraffic />
+        <ActivityGrid />
+      </section>
+
+      {/* Users Table with HoldToConfirm for blocking */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h2 className="text-lg font-bold text-gray-900">Users</h2>
         {usersLoading ? (
@@ -120,7 +170,7 @@ export default function AdminDashboardPage() {
                   <th className="py-2">Name</th>
                   <th className="py-2">Email</th>
                   <th className="py-2">Role</th>
-                  <th className="py-2">Status</th>
+                  <th className="py-2">Access Control</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -142,22 +192,16 @@ export default function AdminDashboardPage() {
                       </select>
                     </td>
                     <td className="py-2.5">
-                      <button
-                        type="button"
-                        onClick={() =>
+                      <HoldToConfirm
+                        onConfirm={() =>
                           blockMutation.mutate({
                             id: u._id,
                             isBlocked: !u.isBlocked,
                           })
                         }
-                        className={`rounded px-2.5 py-1 text-xs font-medium ${
-                          u.isBlocked
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-emerald-50 text-emerald-800'
-                        }`}
                       >
-                        {u.isBlocked ? 'Blocked (Unblock)' : 'Active (Block)'}
-                      </button>
+                        {u.isBlocked ? 'Hold to Unblock' : 'Hold to Block'}
+                      </HoldToConfirm>
                     </td>
                   </tr>
                 ))}

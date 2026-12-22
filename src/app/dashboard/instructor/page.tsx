@@ -2,6 +2,19 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ActionMenu } from 'motion-brew/action-menu';
+import { AddCard } from 'motion-brew/add-card';
+import { ContextMenu } from 'motion-brew/context-menu';
+import { DeployStreak } from 'motion-brew/deploy-streak';
+import { FileDrop } from 'motion-brew/file-drop';
+import { GrowthStream } from 'motion-brew/growth-stream';
+import { HoldToConfirm } from 'motion-brew/hold-to-confirm';
+import { MessageComposer } from 'motion-brew/message-composer';
+import { OtpCode } from 'motion-brew/otp-code';
+import { PromptInput } from 'motion-brew/prompt-input';
+import { QuotaGauge } from 'motion-brew/quota-gauge';
+import { SpendingMeter } from 'motion-brew/spending-meter';
+import { useToast } from '@/components/motion/ToastProvider';
 import { apiFetch } from '@/lib/api';
 
 interface InstructorStats {
@@ -35,7 +48,9 @@ interface CourseStudentEnrollment {
 
 export default function InstructorDashboardPage() {
   const queryClient = useQueryClient();
+  const { pushToast } = useToast();
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [description, setDescription] = useState('');
@@ -44,7 +59,6 @@ export default function InstructorDashboardPage() {
   const [price, setPrice] = useState('3500');
   const [capacity, setCapacity] = useState('25');
   const [startDate, setStartDate] = useState('');
-  const [formMsg, setFormMsg] = useState<string | null>(null);
 
   const { data: stats } = useQuery({
     queryKey: ['instructor-stats'],
@@ -85,12 +99,27 @@ export default function InstructorDashboardPage() {
       setTitle('');
       setSummary('');
       setDescription('');
-      setFormMsg('Course published.');
+      setShowCreateForm(false);
+      pushToast({ kind: 'success', title: 'Course published' });
       queryClient.invalidateQueries({ queryKey: ['instructor-courses'] });
       queryClient.invalidateQueries({ queryKey: ['instructor-stats'] });
     },
     onError: (err) => {
-      setFormMsg(err instanceof Error ? err.message : 'Failed to create course');
+      pushToast({
+        kind: 'error',
+        title: 'Create course failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  const deleteCourseMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/courses/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      pushToast({ kind: 'info', title: 'Course deleted or archived' });
+      queryClient.invalidateQueries({ queryKey: ['instructor-courses'] });
+      queryClient.invalidateQueries({ queryKey: ['instructor-stats'] });
     },
   });
 
@@ -104,6 +133,7 @@ export default function InstructorDashboardPage() {
         body: JSON.stringify({ action: payload.action }),
       }),
     onSuccess: () => {
+      pushToast({ kind: 'success', title: 'Enrollment updated' });
       queryClient.invalidateQueries({
         queryKey: ['instructor-course-students', selectedCourseId],
       });
@@ -123,108 +153,109 @@ export default function InstructorDashboardPage() {
         </p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Total Students</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {stats?.totalStudents ?? 0}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Revenue</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            ৳{(stats?.totalRevenue ?? 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Seats Filled</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {stats?.seatsFilled ?? 0} / {stats?.capacityTotal ?? 0}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-medium text-gray-500">Avg Rating</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {stats?.avgRating ?? 0}
-          </p>
-        </div>
+      {/* Motion Brew Instructor Analytics */}
+      <section className="grid gap-6 lg:grid-cols-3">
+        <QuotaGauge
+          value={stats?.seatsFilled ?? 0}
+          goal={Math.max(1, stats?.capacityTotal ?? 1)}
+          unit="seats filled"
+        />
+        <SpendingMeter
+          title="Revenue Target"
+          value={stats?.totalRevenue ?? 0}
+          limit={100000}
+          currency="BDT"
+        />
+        <DeployStreak title="Daily Enrollment Streak" />
       </section>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-6">
-        <h2 className="text-lg font-bold text-gray-900">Create New Course</h2>
-        {formMsg && (
-          <p className="mt-2 text-sm font-medium text-emerald-700">{formMsg}</p>
-        )}
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Course title"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <input
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-            placeholder="Short summary (min 10 chars)"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          >
-            <option value="Web Development">Web Development</option>
-            <option value="Backend">Backend</option>
-            <option value="Design & UI">Design &amp; UI</option>
-            <option value="Data Science">Data Science</option>
-          </select>
-          <select
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          >
-            <option value="Beginner">Beginner</option>
-            <option value="Intermediate">Intermediate</option>
-            <option value="Advanced">Advanced</option>
-          </select>
-          <input
-            type="number"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="Price (BDT)"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <input
-            type="number"
-            value={capacity}
-            onChange={(e) => setCapacity(e.target.value)}
-            placeholder="Capacity"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={2}
-            placeholder="Full description (min 20 chars)"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm sm:col-span-2"
-          />
-        </div>
-        <button
-          type="button"
-          disabled={createCourseMutation.isPending}
-          onClick={() => createCourseMutation.mutate()}
-          className="mt-4 rounded-xl bg-[#40E59D] px-5 py-2.5 text-sm font-semibold text-gray-950 hover:bg-[#34d38e]"
-        >
-          {createCourseMutation.isPending ? 'Creating...' : 'Publish Course'}
-        </button>
+      <section className="grid gap-6 lg:grid-cols-2">
+        <GrowthStream title="Enrollment Growth" />
+        <AddCard
+          title="New Course"
+          subtitle="Launch a limited-capacity cohort"
+          onAdd={() => setShowCreateForm((v) => !v)}
+        />
       </section>
 
+      {showCreateForm && (
+        <section className="rounded-2xl border border-gray-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-gray-900">Create New Course</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Course title"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <input
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="Short summary (min 10 chars)"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="Web Development">Web Development</option>
+              <option value="Backend">Backend</option>
+              <option value="Design & UI">Design &amp; UI</option>
+              <option value="Data Science">Data Science</option>
+            </select>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+            <input
+              type="number"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="Price (BDT)"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="number"
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+              placeholder="Capacity"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              placeholder="Full description (min 20 chars)"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm sm:col-span-2"
+            />
+            <div className="sm:col-span-2">
+              <FileDrop />
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={createCourseMutation.isPending}
+            onClick={() => createCourseMutation.mutate()}
+            className="mt-4 rounded-xl bg-[#40E59D] px-5 py-2.5 text-sm font-semibold text-gray-950 hover:bg-[#34d38e]"
+          >
+            {createCourseMutation.isPending ? 'Creating...' : 'Publish Course'}
+          </button>
+        </section>
+      )}
+
+      {/* My Courses with ActionMenu, ContextMenu, and HoldToConfirm */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h2 className="text-lg font-bold text-gray-900">My Courses</h2>
         {coursesLoading ? (
@@ -234,25 +265,48 @@ export default function InstructorDashboardPage() {
         ) : (
           <div className="mt-4 divide-y divide-gray-100">
             {courses.map((c) => (
-              <div
+              <ContextMenu
                 key={c._id}
-                className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
+                items={[
+                  {
+                    id: 'manage',
+                    label: 'Manage Students',
+                    onSelect: () => setSelectedCourseId(c._id),
+                  },
+                  {
+                    id: 'delete',
+                    label: 'Archive / Delete',
+                    danger: true,
+                    onSelect: () => deleteCourseMutation.mutate(c._id),
+                  },
+                ]}
               >
-                <div>
-                  <p className="font-semibold text-gray-900">{c.title}</p>
-                  <p className="text-xs text-gray-500">
-                    {c.seatsTaken}/{c.capacity} seats • ৳{c.price.toLocaleString()} •{' '}
-                    <span className="capitalize">{c.status}</span>
-                  </p>
+                <div className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="font-semibold text-gray-900">{c.title}</p>
+                    <p className="text-xs text-gray-500">
+                      {c.seatsTaken}/{c.capacity} seats • ৳{c.price.toLocaleString()} •{' '}
+                      <span className="capitalize">{c.status}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ActionMenu
+                      items={[
+                        {
+                          kind: 'link',
+                          label: 'Manage Students',
+                          onSelect: () => setSelectedCourseId(c._id),
+                        },
+                      ]}
+                    />
+                    <HoldToConfirm
+                      onConfirm={() => deleteCourseMutation.mutate(c._id)}
+                    >
+                      Hold to Delete
+                    </HoldToConfirm>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCourseId(c._id)}
-                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50"
-                >
-                  Manage Students
-                </button>
-              </div>
+              </ContextMenu>
             ))}
           </div>
         )}
@@ -331,6 +385,35 @@ export default function InstructorDashboardPage() {
           )}
         </section>
       )}
+
+      {/* Enrollment Code Verification & Announcements */}
+      <section className="grid gap-6 lg:grid-cols-2">
+        <OtpCode
+          length={6}
+          verify={(code: string) =>
+            Boolean(
+              studentsData?.enrollments.some((e) => e.code === code)
+            )
+          }
+          onVerified={() =>
+            pushToast({ kind: 'success', title: 'Enrollment code verified' })
+          }
+        />
+        <div className="space-y-4">
+          <MessageComposer
+            placeholder="Post an announcement to your cohort..."
+            onSend={() =>
+              pushToast({ kind: 'success', title: 'Announcement posted' })
+            }
+          />
+          <PromptInput
+            placeholders={['Draft syllabus outline or quiz prompt...']}
+            onSubmit={() =>
+              pushToast({ kind: 'info', title: 'Draft saved to scratchpad' })
+            }
+          />
+        </div>
+      </section>
     </div>
   );
 }

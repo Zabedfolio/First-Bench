@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AccountMenu } from 'motion-brew/account-menu';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -12,6 +13,7 @@ interface MeUser {
   name: string;
   email: string;
   role: 'student' | 'instructor' | 'admin';
+  avatarUrl?: string;
 }
 
 export function Navbar() {
@@ -54,22 +56,28 @@ export function Navbar() {
           <Link href="/about" className="hover:text-emerald-700">
             About
           </Link>
+          <Link href="/showcase" className="hover:text-emerald-700">
+            Showcase
+          </Link>
           {me ? (
-            <>
-              <Link
-                href={getDashboardPath(me.role)}
-                className="rounded-lg bg-[#40E59D] px-3.5 py-1.5 font-semibold text-gray-950 transition hover:bg-[#34d38e]"
-              >
-                Dashboard
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="text-gray-600 hover:text-gray-900"
-              >
-                Sign out
-              </button>
-            </>
+            <AccountMenu
+              name={me.name}
+              handle={me.email}
+              avatar={me.avatarUrl}
+              storage={null}
+              workspaces={[
+                {
+                  id: me.role,
+                  name: 'First Bench',
+                  plan: me.role,
+                  color: '#40E59D',
+                },
+              ]}
+              defaultWorkspace={me.role}
+              onProfile={() => router.push(getDashboardPath(me.role))}
+              onSettings={() => router.push(getDashboardPath(me.role))}
+              onSignOut={handleSignOut}
+            />
           ) : (
             <>
               <Link href="/login" className="hover:text-emerald-700">
@@ -103,6 +111,9 @@ export function Navbar() {
             </Link>
             <Link href="/about" onClick={() => setMenuOpen(false)}>
               About
+            </Link>
+            <Link href="/showcase" onClick={() => setMenuOpen(false)}>
+              Showcase
             </Link>
             {me ? (
               <>
