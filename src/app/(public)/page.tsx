@@ -18,6 +18,7 @@ import {
 import Link from 'next/link';
 import { useRef } from 'react';
 import { BlurText } from '@/components/blur-text';
+import { BlurAccordion } from 'motion-brew/blur-accordion';
 import { TiltCard } from 'motion-brew/tilt-card';
 
 interface CourseItem {
@@ -107,6 +108,51 @@ const GUARANTEES = [
     title: 'First-Party Sessions',
     subtitle: 'Secure httpOnly cookie authentication',
     icon: KeyRound,
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    id: 'hold',
+    title: 'How long is my seat reserved before payment?',
+    content: (
+      <p className="text-sm text-gray-600">
+        When you click Reserve Seat, your seat is locked atomically for 30
+        minutes while you complete SSLCommerz checkout. If payment is not
+        completed in time, the hold expires and the seat returns to the pool.
+      </p>
+    ),
+  },
+  {
+    id: 'sslcommerz',
+    title: 'How is my payment verified?',
+    content: (
+      <p className="text-sm text-gray-600">
+        First Bench never collects card details. You pay on SSLCommerz, and our
+        server verifies the transaction ID, amount, currency, and validation ID
+        idempotently with SSLCommerz before marking your enrollment paid.
+      </p>
+    ),
+  },
+  {
+    id: 'decline',
+    title: 'What happens if an instructor declines a paid enrollment?',
+    content: (
+      <p className="text-sm text-gray-600">
+        The seat is released immediately and your payment record is flagged as{' '}
+        <code>refund_required</code> for processing.
+      </p>
+    ),
+  },
+  {
+    id: 'cancel',
+    title: 'Can I cancel a pending seat hold?',
+    content: (
+      <p className="text-sm text-gray-600">
+        Yes. From your Student Dashboard, you can cancel any pending hold
+        (with a short undo window) and the seat is released right away.
+      </p>
+    ),
   },
 ];
 
@@ -569,7 +615,87 @@ export default function HomePage() {
         </div>
       </motion.section>
 
-      {/* Section 5: Final Conversion Banner */}
+      {/* Section 5: Built for Students & Instructors */}
+      <section className="w-full border-b border-gray-100 bg-white py-20">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="mb-10 max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Two Sides, One Platform
+            </span>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-brand-gradient sm:text-4xl">
+              Designed for learners and instructors
+            </h2>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-gray-50/70 p-8">
+              <div>
+                <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
+                  For Students
+                </span>
+                <h3 className="mt-4 text-xl font-bold text-gray-900">
+                  Claim your seat without guesswork
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-gray-600">
+                  <li>• Browse cohorts by category, level, and BDT budget</li>
+                  <li>• Lock your seat for 30 minutes with one click</li>
+                  <li>• Pay safely via SSLCommerz and track status live</li>
+                  <li>• Leave verified reviews after approval or completion</li>
+                </ul>
+              </div>
+              <Link
+                href="/courses"
+                className="mt-7 inline-flex w-fit items-center gap-1.5 rounded-xl bg-[#40E59D] px-5 py-2.5 text-sm font-semibold text-gray-950 transition hover:bg-[#34d38e]"
+              >
+                Browse Cohorts <ArrowRight className="size-4" />
+              </Link>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-gray-50/70 p-8">
+              <div>
+                <span className="inline-block rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold text-teal-900">
+                  For Instructors
+                </span>
+                <h3 className="mt-4 text-xl font-bold text-gray-900">
+                  Run focused batches with full control
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-gray-600">
+                  <li>• Publish cohorts with strict capacity and schedules</li>
+                  <li>• Approve, complete, or decline paid enrollments</li>
+                  <li>• Verify student 6-digit check-in codes in seconds</li>
+                  <li>• Track real seats filled, ratings, and revenue</li>
+                </ul>
+              </div>
+              <Link
+                href="/register"
+                className="mt-7 inline-flex w-fit items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-900 transition hover:bg-gray-100"
+              >
+                Get Started <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 6: Enrollment FAQs */}
+      <section className="w-full bg-gray-50/50 py-20">
+        <div className="mx-auto max-w-5xl px-4">
+          <div className="mb-8">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              FAQs
+            </span>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-brand-gradient">
+              Frequently Asked Questions
+            </h2>
+          </div>
+          <BlurAccordion
+            items={FAQ_ITEMS}
+            className="w-full border border-gray-200 bg-white shadow-xs"
+          />
+        </div>
+      </section>
+
+      {/* Section 7: Final Conversion Banner */}
       <section className="w-full bg-gradient-to-r from-[#047857] to-[#0F766E] py-16 text-white">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center">
           <div>
