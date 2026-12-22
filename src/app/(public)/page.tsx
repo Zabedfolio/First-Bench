@@ -9,7 +9,7 @@ import {
 } from 'motion/react';
 import Link from 'next/link';
 import { useRef } from 'react';
-import { BlurText } from 'motion-brew/blur-text';
+import { BlurText } from '@/components/blur-text';
 import { TiltCard } from 'motion-brew/tilt-card';
 
 interface CourseItem {
@@ -184,8 +184,19 @@ export default function HomePage() {
 
         <div className="relative mx-auto max-w-5xl">
           <h1 className="text-4xl font-medium leading-[1.08] tracking-tight text-gray-400 sm:text-6xl md:text-7xl">
-            <span className="block">The future</span>
-            <span className="block">of online learning</span>
+            <BlurText
+              as="span"
+              text="The future"
+              trigger="mount"
+              className="block"
+            />
+            <BlurText
+              as="span"
+              text="of online learning"
+              trigger="mount"
+              delay={0.12}
+              className="block"
+            />
             <span className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-x-4">
               <span>is</span>
               <span className="inline-flex items-center gap-2 sm:gap-3">
@@ -202,10 +213,13 @@ export default function HomePage() {
             </span>
           </h1>
 
-          <p className="mx-auto mt-7 max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg">
-            Reserve your front-row seat, learn live with industry instructors,
-            and track every milestone in one place.
-          </p>
+          <BlurText
+            as="p"
+            trigger="mount"
+            delay={0.25}
+            text="Reserve your front-row seat, learn live with industry instructors, and track every milestone in one place."
+            className="mx-auto mt-7 max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg"
+          />
 
           <div className="mt-10 flex justify-center">
             <Link
