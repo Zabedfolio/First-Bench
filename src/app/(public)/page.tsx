@@ -510,7 +510,10 @@ export default function HomePage() {
           <h2 className="mb-6 text-2xl font-bold text-brand-gradient">
             Frequently Asked Questions
           </h2>
-          <BlurAccordion items={FAQ_ITEMS} />
+          <BlurAccordion
+            items={FAQ_ITEMS}
+            className="w-full border border-gray-200 shadow-sm"
+          />
         </div>
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-8 text-center">
