@@ -5,12 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AmountSlider } from 'motion-brew/amount-slider';
-import { FluxCard } from 'motion-brew/flux-card';
-import { GravityTagPile } from 'motion-brew/gravity-tag-pile';
 import { MorphSearch } from 'motion-brew/morph-search';
 import { PillTabs } from 'motion-brew/pill-tabs';
 import { SearchModal } from 'motion-brew/search-modal';
-import { VoicePrompt } from 'motion-brew/voice-prompt';
 import { apiFetch } from '@/lib/api';
 
 interface CourseItem {
@@ -23,9 +20,6 @@ interface CourseItem {
   price: number;
   capacity: number;
   seatsTaken: number;
-  tags?: string[];
-  ratingAvg: number;
-  ratingCount: number;
 }
 
 const CATEGORY_TABS = [
@@ -66,13 +60,8 @@ export default function CoursesPage() {
     total: number;
   };
 
-  const allTags = Array.from(
-    new Set(courses.flatMap((c) => c.tags ?? [c.category]))
-  ).slice(0, 10);
-
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
-      {/* Global Ctrl+K SearchModal */}
       <SearchModal
         modal
         placeholder="Search courses (Ctrl+K)..."
@@ -96,7 +85,7 @@ export default function CoursesPage() {
             Explore Courses
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Press <kbd className="rounded border px-1.5 py-0.5 text-xs">Ctrl+K</kbd> or use voice/text search to find your next cohort
+            Press <kbd className="rounded border px-1.5 py-0.5 text-xs">Ctrl+K</kbd> or filter by category, level, and budget
           </p>
         </div>
 
@@ -113,7 +102,6 @@ export default function CoursesPage() {
         />
       </div>
 
-      {/* Category PillTabs + Level/Sort + VoicePrompt + AmountSlider */}
       <div className="grid gap-6 rounded-2xl border border-gray-200 bg-gray-50 p-5 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <PillTabs
@@ -164,15 +152,6 @@ export default function CoursesPage() {
               <option value="price_desc">Price: High to Low</option>
             </select>
           </div>
-
-          <VoicePrompt
-            placeholder="Speak or type a topic to filter..."
-            microphone={false}
-            onSubmit={({ text }) => {
-              setQ(text);
-              setPage(1);
-            }}
-          />
         </div>
 
         <div>
@@ -290,31 +269,6 @@ export default function CoursesPage() {
           </div>
         </>
       )}
-
-      {/* Popular Tags & Focus Card */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <h3 className="mb-3 text-sm font-bold text-gray-900">Popular Topics</h3>
-          <div className="h-56 overflow-hidden">
-            <GravityTagPile
-              tags={allTags.length > 0 ? allTags : ['nextjs', 'express', 'mongodb', 'typescript']}
-              onTagClick={(tag) => {
-                setQ(tag.label);
-                setPage(1);
-              }}
-            />
-          </div>
-        </div>
-
-        <FluxCard
-          title="Cohort Seat Protection"
-          description="Live 30-minute hold window keeps your seat safe while you complete payment."
-          label="Seat Hold"
-          minutes={30}
-          colors={['#047857', '#0F766E', '#14B8A6', '#40E59D']}
-          accent="#14B8A6"
-        />
-      </div>
     </div>
   );
 }

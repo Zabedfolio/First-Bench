@@ -4,18 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { BillList } from 'motion-brew/bill-list';
-import { CalendarAgenda } from 'motion-brew/calendar-agenda';
-import { ColumnCard } from 'motion-brew/column-card';
-import { DecayCard } from 'motion-brew/decay-card';
 import { FuseButton } from 'motion-brew/fuse-button';
 import { GoalGauge } from 'motion-brew/goal-gauge';
-import { LiquidCard } from 'motion-brew/liquid-card';
-import { MetalCardStack } from 'motion-brew/metal-card-stack';
-import { RecapCard } from 'motion-brew/recap-card';
-import { RollingCardStack } from 'motion-brew/rolling-card-stack';
-import { ScoreCard } from 'motion-brew/score-card';
 import { UsageRing } from 'motion-brew/usage-ring';
-import { WalletCard } from 'motion-brew/wallet-card';
 import { useToast } from '@/components/motion/ToastProvider';
 import { apiFetch } from '@/lib/api';
 
@@ -58,7 +49,7 @@ export default function StudentDashboardPage() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
 
-  const { data: statsRes } = useQuery({
+  const { data: statsRes, isLoading: statsLoading } = useQuery({
     queryKey: ['student-stats'],
     queryFn: () => apiFetch<StudentStats>('/stats/student').then((r) => r.data),
   });
@@ -126,70 +117,64 @@ export default function StudentDashboardPage() {
         </p>
       </div>
 
-      {/* Motion Brew Student Metrics */}
-      <section className="grid gap-6 lg:grid-cols-3">
-        <RecapCard period="Your Learning Recap" />
+      {/* Real Summary Cards + Motion Brew Progress */}
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {statsLoading ? (
+          [1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-24 animate-pulse rounded-xl bg-gray-200" />
+          ))
+        ) : (
+          <>
+            <div className="rounded-xl border border-gray-200 bg-white p-5">
+              <p className="text-xs font-medium text-gray-500">Enrolled</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{enrolled}</p>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-5">
+              <p className="text-xs font-medium text-gray-500">Completed</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{completed}</p>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-5">
+              <p className="text-xs font-medium text-gray-500">Pending Holds</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                {statsRes?.pendingCount ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-5">
+              <p className="text-xs font-medium text-gray-500">Total Spent</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                ৳{totalSpent.toLocaleString()}
+              </p>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
         <UsageRing
           title="Cohort Progress"
           metrics={[
             {
-              label: 'Courses',
+              label: 'Completed',
               value: completed,
               goal: Math.max(1, enrolled),
-              unit: 'done',
+              unit: 'courses',
+            },
+            {
+              label: 'Pending',
+              value: statsRes?.pendingCount ?? 0,
+              goal: Math.max(1, enrolled + (statsRes?.pendingCount ?? 0)),
+              unit: 'holds',
             },
           ]}
         />
         <GoalGauge
           title="Completion Goal"
+          subtitle="Percentage of enrolled courses completed"
           value={completionPct}
           goal={100}
         />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-3">
-        <ScoreCard
-          title="Completed Courses"
-          bars={[
-            { label: 'Enrolled', value: enrolled, max: Math.max(1, enrolled) },
-            { label: 'Completed', value: completed, max: Math.max(1, enrolled) },
-          ]}
-        />
-        <WalletCard balance={totalSpent} />
-        <LiquidCard
-          label="Next Live Class"
-          value={Math.min(100, enrolled * 25)}
-          caption={statsRes?.upcomingClasses?.[0]?.courseId?.title || 'Upcoming'}
-          message={[
-            statsRes?.upcomingClasses?.[0]?.courseId?.schedule?.[0] || 'Check schedule',
-            'Cohort live session',
-          ]}
-        />
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-3">
-        <CalendarAgenda />
-        <ColumnCard
-          title="Courses by Status"
-          columns={[
-            { label: 'Pending', value: statsRes?.pendingCount ?? 0 },
-            { label: 'Active', value: enrolled },
-            { label: 'Done', value: completed },
-          ]}
-        />
-        <DecayCard
-          tag="30m Hold"
-          title="Seat Hold Window"
-          subtitle="Pending holds expire automatically after 30 minutes and return the seat."
-        />
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-2">
-        <MetalCardStack />
-        <RollingCardStack />
-      </section>
-
-      {/* Real Enrollments List with FuseButton (undo window before request sent) */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h2 className="text-lg font-bold text-gray-900">My Enrollments</h2>
         {enrollmentsLoading ? (
@@ -307,7 +292,6 @@ export default function StudentDashboardPage() {
         </section>
       )}
 
-      {/* Payment History with BillList */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-gray-900">Payment History</h2>
         {paymentsLoading ? (
@@ -316,6 +300,7 @@ export default function StudentDashboardPage() {
           <p className="text-sm text-gray-500">No payments yet.</p>
         ) : (
           <BillList
+            title="Verified & Pending Transactions"
             currency="BDT"
             bills={payments.map((p) => ({
               id: p._id,

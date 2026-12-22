@@ -5,13 +5,8 @@ import { useState } from 'react';
 import { ActionMenu } from 'motion-brew/action-menu';
 import { AddCard } from 'motion-brew/add-card';
 import { ContextMenu } from 'motion-brew/context-menu';
-import { DeployStreak } from 'motion-brew/deploy-streak';
-import { FileDrop } from 'motion-brew/file-drop';
-import { GrowthStream } from 'motion-brew/growth-stream';
 import { HoldToConfirm } from 'motion-brew/hold-to-confirm';
-import { MessageComposer } from 'motion-brew/message-composer';
 import { OtpCode } from 'motion-brew/otp-code';
-import { PromptInput } from 'motion-brew/prompt-input';
 import { QuotaGauge } from 'motion-brew/quota-gauge';
 import { SpendingMeter } from 'motion-brew/spending-meter';
 import { useToast } from '@/components/motion/ToastProvider';
@@ -153,7 +148,7 @@ export default function InstructorDashboardPage() {
         </p>
       </div>
 
-      {/* Motion Brew Instructor Analytics */}
+      {/* Real Stats + Gauges */}
       <section className="grid gap-6 lg:grid-cols-3">
         <QuotaGauge
           value={stats?.seatsFilled ?? 0}
@@ -161,16 +156,12 @@ export default function InstructorDashboardPage() {
           unit="seats filled"
         />
         <SpendingMeter
-          title="Revenue Target"
+          title="Cohort Revenue"
+          subtitle={`${stats?.totalStudents ?? 0} enrolled students`}
           value={stats?.totalRevenue ?? 0}
           limit={100000}
           currency="BDT"
         />
-        <DeployStreak title="Daily Enrollment Streak" />
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-2">
-        <GrowthStream title="Enrollment Growth" />
         <AddCard
           title="New Course"
           subtitle="Launch a limited-capacity cohort"
@@ -240,9 +231,6 @@ export default function InstructorDashboardPage() {
               placeholder="Full description (min 20 chars)"
               className="rounded-lg border border-gray-300 px-3 py-2 text-sm sm:col-span-2"
             />
-            <div className="sm:col-span-2">
-              <FileDrop />
-            </div>
           </div>
           <button
             type="button"
@@ -255,7 +243,6 @@ export default function InstructorDashboardPage() {
         </section>
       )}
 
-      {/* My Courses with ActionMenu, ContextMenu, and HoldToConfirm */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h2 className="text-lg font-bold text-gray-900">My Courses</h2>
         {coursesLoading ? (
@@ -314,106 +301,99 @@ export default function InstructorDashboardPage() {
 
       {selectedCourseId && studentsData && (
         <section className="rounded-2xl border border-emerald-200 bg-white p-6">
-          <h3 className="text-lg font-bold text-gray-900">
-            Students — {studentsData.course.title}
-          </h3>
-          {studentsData.enrollments.length === 0 ? (
-            <p className="mt-3 text-sm text-gray-500">No enrollments yet.</p>
-          ) : (
-            <div className="mt-4 divide-y divide-gray-100">
-              {studentsData.enrollments.map((enr) => (
-                <div
-                  key={enr._id}
-                  className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <p className="font-medium text-gray-900">
-                      {enr.studentId?.name || 'Student'} ({enr.studentId?.email})
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Code: <span className="font-mono">{enr.code}</span> • Status:{' '}
-                      <span className="font-semibold capitalize">{enr.status}</span>
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    {enr.status === 'paid' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            enrollmentActionMutation.mutate({
-                              id: enr._id,
-                              action: 'approve',
-                            })
-                          }
-                          className="rounded-lg bg-[#40E59D] px-3 py-1.5 text-xs font-semibold text-gray-950"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            enrollmentActionMutation.mutate({
-                              id: enr._id,
-                              action: 'decline',
-                            })
-                          }
-                          className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700"
-                        >
-                          Decline
-                        </button>
-                      </>
-                    )}
-                    {enr.status === 'approved' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          enrollmentActionMutation.mutate({
-                            id: enr._id,
-                            action: 'complete',
-                          })
-                        }
-                        className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-medium text-emerald-800"
-                      >
-                        Mark Completed
-                      </button>
-                    )}
-                  </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <h3 className="text-lg font-bold text-gray-900">
+                Students — {studentsData.course.title}
+              </h3>
+              {studentsData.enrollments.length === 0 ? (
+                <p className="mt-3 text-sm text-gray-500">No enrollments yet.</p>
+              ) : (
+                <div className="mt-4 divide-y divide-gray-100">
+                  {studentsData.enrollments.map((enr) => (
+                    <div
+                      key={enr._id}
+                      className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <p className="font-medium text-gray-900">
+                          {enr.studentId?.name || 'Student'} ({enr.studentId?.email})
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Code: <span className="font-mono">{enr.code}</span> • Status:{' '}
+                          <span className="font-semibold capitalize">{enr.status}</span>
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        {enr.status === 'paid' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                enrollmentActionMutation.mutate({
+                                  id: enr._id,
+                                  action: 'approve',
+                                })
+                              }
+                              className="rounded-lg bg-[#40E59D] px-3 py-1.5 text-xs font-semibold text-gray-950"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                enrollmentActionMutation.mutate({
+                                  id: enr._id,
+                                  action: 'decline',
+                                })
+                              }
+                              className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700"
+                            >
+                              Decline
+                            </button>
+                          </>
+                        )}
+                        {enr.status === 'approved' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              enrollmentActionMutation.mutate({
+                                id: enr._id,
+                                action: 'complete',
+                              })
+                            }
+                            className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-medium text-emerald-800"
+                          >
+                            Mark Completed
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          )}
+
+            <div>
+              <h4 className="mb-2 text-sm font-bold text-gray-900">
+                Verify 6-Digit Enrollment Code
+              </h4>
+              <OtpCode
+                length={6}
+                verify={(code: string) =>
+                  studentsData.enrollments.some((e) => e.code === code)
+                }
+                onVerified={() =>
+                  pushToast({
+                    kind: 'success',
+                    title: 'Student enrollment code verified',
+                  })
+                }
+              />
+            </div>
+          </div>
         </section>
       )}
-
-      {/* Enrollment Code Verification & Announcements */}
-      <section className="grid gap-6 lg:grid-cols-2">
-        <OtpCode
-          length={6}
-          verify={(code: string) =>
-            Boolean(
-              studentsData?.enrollments.some((e) => e.code === code)
-            )
-          }
-          onVerified={() =>
-            pushToast({ kind: 'success', title: 'Enrollment code verified' })
-          }
-        />
-        <div className="space-y-4">
-          <MessageComposer
-            placeholder="Post an announcement to your cohort..."
-            onSend={() =>
-              pushToast({ kind: 'success', title: 'Announcement posted' })
-            }
-          />
-          <PromptInput
-            placeholders={['Draft syllabus outline or quiz prompt...']}
-            onSubmit={() =>
-              pushToast({ kind: 'info', title: 'Draft saved to scratchpad' })
-            }
-          />
-        </div>
-      </section>
     </div>
   );
 }

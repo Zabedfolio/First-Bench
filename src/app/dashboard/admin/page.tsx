@@ -1,21 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import dynamic from 'next/dynamic';
-import { ActivityGrid } from 'motion-brew/activity-grid';
-import { ChannelMix } from 'motion-brew/channel-mix';
-import { DeviceTraffic } from 'motion-brew/device-traffic';
 import { HoldToConfirm } from 'motion-brew/hold-to-confirm';
 import { MetricSplit } from 'motion-brew/metric-split';
-import { MixChart } from 'motion-brew/mix-chart';
 import { RangeChart } from 'motion-brew/range-chart';
 import { useToast } from '@/components/motion/ToastProvider';
 import { apiFetch } from '@/lib/api';
-
-const LiquidMetalCard = dynamic(
-  () => import('motion-brew/liquid-metal-card').then((m) => m.LiquidMetalCard),
-  { ssr: false }
-);
 
 interface AdminStats {
   usersByRole: Record<string, number>;
@@ -114,6 +104,33 @@ export default function AdminDashboardPage() {
         </p>
       </div>
 
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-gray-200 bg-white p-5">
+          <p className="text-xs font-medium text-gray-500">Students</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">{studentCount}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-5">
+          <p className="text-xs font-medium text-gray-500">Instructors</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">
+            {instructorCount}
+          </p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-5">
+          <p className="text-xs font-medium text-gray-500">Total Revenue</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">
+            ৳{(stats?.totalRevenue ?? 0).toLocaleString()}
+          </p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-5">
+          <p className="text-xs font-medium text-gray-500">Paid / Approved</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">
+            {(stats?.enrollmentsByStatus?.paid ?? 0) +
+              (stats?.enrollmentsByStatus?.approved ?? 0) +
+              (stats?.enrollmentsByStatus?.completed ?? 0)}
+          </p>
+        </div>
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-2">
         <MetricSplit
           title="Users by Role"
@@ -127,37 +144,23 @@ export default function AdminDashboardPage() {
             },
           ]}
         />
-        <LiquidMetalCard
-          title={`৳${(stats?.totalRevenue ?? 0).toLocaleString()}`}
-          revealTitle="Verified Revenue"
-          subtitle="Total SSLCommerz confirmed payments"
-        />
+        {stats?.revenueOverTime && stats.revenueOverTime.length > 0 ? (
+          <RangeChart
+            title="Revenue by Date"
+            unit="BDT"
+            color="#14B8A6"
+            data={stats.revenueOverTime.map((r) => ({
+              date: new Date(r.date),
+              ranges: [[0, r.amount]],
+            }))}
+          />
+        ) : (
+          <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+            Revenue chart will appear once verified payments are recorded.
+          </div>
+        )}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <MixChart title="Enrollments by Category" unit="seats" decimals={0} />
-        <RangeChart
-          title="Revenue by Date"
-          unit="BDT"
-          color="#14B8A6"
-          data={
-            stats?.revenueOverTime?.length
-              ? stats.revenueOverTime.map((r) => ({
-                  date: new Date(r.date),
-                  ranges: [[0, r.amount]],
-                }))
-              : undefined
-          }
-        />
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-3">
-        <ChannelMix />
-        <DeviceTraffic />
-        <ActivityGrid />
-      </section>
-
-      {/* Users Table with HoldToConfirm for blocking */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h2 className="text-lg font-bold text-gray-900">Users</h2>
         {usersLoading ? (
