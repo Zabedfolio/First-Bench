@@ -16,6 +16,7 @@ interface CourseItem {
   seatsTaken: number;
   startDate: string;
   instructorName: string;
+  coverUrl: string;
 }
 
 const FEATURED_COHORTS: CourseItem[] = [
@@ -32,6 +33,7 @@ const FEATURED_COHORTS: CourseItem[] = [
     seatsTaken: 18,
     startDate: '2027-01-10',
     instructorName: 'Tariq Hasan',
+    coverUrl: '/courses/nextjs-express.jpg',
   },
   {
     _id: 'cohort-2',
@@ -46,6 +48,7 @@ const FEATURED_COHORTS: CourseItem[] = [
     seatsTaken: 15,
     startDate: '2027-01-17',
     instructorName: 'Tariq Hasan',
+    coverUrl: '/courses/system-design.jpg',
   },
   {
     _id: 'cohort-3',
@@ -60,6 +63,7 @@ const FEATURED_COHORTS: CourseItem[] = [
     seatsTaken: 19,
     startDate: '2027-01-20',
     instructorName: 'Tariq Hasan',
+    coverUrl: '/courses/ui-motion.jpg',
   },
 ];
 
@@ -236,31 +240,45 @@ export default function HomePage() {
               );
 
               return (
-                <TiltCard key={course._id} maxTilt={3} hoverScale={1.01}>
+                <TiltCard
+                  key={course._id}
+                  maxTilt={3}
+                  hoverScale={1.01}
+                  className="h-full"
+                >
                   <Link
                     href={`/courses/${course.slug}`}
-                    className="flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400"
+                    className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:border-teal-400"
                   >
                     <div>
-                      <div className="flex items-center justify-between text-xs font-medium text-gray-500">
-                        <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
-                          {course.category}
-                        </span>
-                        <span>{course.level}</span>
+                      <div className="aspect-video w-full overflow-hidden bg-gray-100">
+                        <img
+                          src={course.coverUrl}
+                          alt={course.title}
+                          className="h-full w-full object-cover"
+                        />
                       </div>
-                      <h3 className="mt-3 text-lg font-bold text-gray-900">
-                        {course.title}
-                      </h3>
-                      <p className="mt-2 line-clamp-2 text-sm text-gray-600">
-                        {course.summary}
-                      </p>
-                      <p className="mt-3 text-xs text-gray-500">
-                        {course.instructorName} • Starts{' '}
-                        {new Date(course.startDate).toLocaleDateString()}
-                      </p>
+                      <div className="p-6 pb-0">
+                        <div className="flex items-center justify-between text-xs font-medium text-gray-500">
+                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
+                            {course.category}
+                          </span>
+                          <span>{course.level}</span>
+                        </div>
+                        <h3 className="mt-3 text-lg font-bold text-gray-900">
+                          {course.title}
+                        </h3>
+                        <p className="mt-2 line-clamp-2 text-sm text-gray-600">
+                          {course.summary}
+                        </p>
+                        <p className="mt-3 text-xs text-gray-500">
+                          {course.instructorName} • Starts{' '}
+                          {new Date(course.startDate).toLocaleDateString()}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="mt-5 space-y-2 border-t border-gray-100 pt-4">
+                    <div className="mt-5 space-y-2 border-t border-gray-100 px-6 pb-6 pt-4">
                       <div className="flex items-center justify-between text-sm">
                         <span className="font-bold text-gray-900">
                           ৳{course.price.toLocaleString()}
