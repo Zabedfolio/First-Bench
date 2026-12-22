@@ -1,8 +1,26 @@
 'use client';
 
+import { CalendarCheck, Lock, ShieldCheck, Users } from 'lucide-react';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRef } from 'react';
 import { BlurText } from 'motion-brew/blur-text';
 import { TiltCard } from 'motion-brew/tilt-card';
+
+const PixelScroll = dynamic(
+  () => import('motion-brew/pixel-scroll').then((m) => m.PixelScroll),
+  { ssr: false }
+);
+const TideReveal = dynamic(
+  () => import('motion-brew/tide-reveal').then((m) => m.TideReveal),
+  { ssr: false }
+);
 
 interface CourseItem {
   _id: string;
@@ -67,6 +85,33 @@ const FEATURED_COHORTS: CourseItem[] = [
   },
 ];
 
+const STUDENT_BENEFITS = [
+  {
+    title: 'Capped Cohorts, Real Accountability',
+    description:
+      'Every batch has a strict seat limit so instructors know your name, answer questions live, and keep you on track.',
+    icon: Users,
+  },
+  {
+    title: 'Guaranteed Seat Locks (30-Min Hold)',
+    description:
+      'Your seat is reserved atomically the moment you click Enroll—no overbooking or losing your spot mid-checkout.',
+    icon: Lock,
+  },
+  {
+    title: 'Structured Schedule & Milestones',
+    description:
+      'Know the exact start date, class days, and module-by-module curriculum upfront, tracked in your Student Dashboard.',
+    icon: CalendarCheck,
+  },
+  {
+    title: 'Verified Payments & Fast Check-In',
+    description:
+      'Pay safely on SSLCommerz (zero card fields on our site) and get a 6-digit enrollment code for instant class verification.',
+    icon: ShieldCheck,
+  },
+];
+
 function BenchIcon() {
   return (
     <svg
@@ -120,6 +165,20 @@ function AccountabilitySparkIcon() {
 }
 
 export default function HomePage() {
+  const benefitsRef = useRef<HTMLElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: benefitsRef,
+    offset: ['start end', 'end start'],
+  });
+
+  const benefitsBg = useTransform(
+    scrollYProgress,
+    [0, 0.45, 1],
+    ['#ffffff', '#ecfdf5', '#f0fdfa']
+  );
+
   return (
     <div className="w-full bg-white">
       {/* Section 1: Editorial Hero */}
@@ -307,6 +366,70 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Section 3: Student Benefits with Scroll-Driven Color & Reveal */}
+      <motion.section
+        ref={benefitsRef}
+        style={{
+          backgroundColor: prefersReducedMotion ? '#ecfdf5' : benefitsBg,
+        }}
+        className="w-full border-t border-emerald-100 py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4">
+          <TideReveal>
+            <div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  Why First Bench
+                </span>
+                <h2 className="mt-2 text-2xl font-bold text-brand-gradient sm:text-3xl">
+                  Built for students who finish what they start
+                </h2>
+                <p className="mt-2 text-sm text-gray-600 sm:text-base">
+                  Skip lonely video playlists. Every cohort pairs small-group
+                  accountability with reliable seat reservations and verified
+                  checkout.
+                </p>
+              </div>
+              <div className="w-40 shrink-0">
+                <PixelScroll />
+              </div>
+            </div>
+          </TideReveal>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {STUDENT_BENEFITS.map((benefit, idx) => {
+              const Icon = benefit.icon;
+              return (
+                <motion.div
+                  key={benefit.title}
+                  initial={
+                    prefersReducedMotion ? false : { opacity: 0, y: 24 }
+                  }
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: prefersReducedMotion ? 0 : idx * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="rounded-2xl border border-emerald-200/70 bg-white/95 p-6 shadow-xs backdrop-blur"
+                >
+                  <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#40E59D]/20 text-emerald-800">
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold text-gray-900">
+                    {benefit.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                    {benefit.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </motion.section>
     </div>
   );
 }
