@@ -51,6 +51,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
       <AuthCard
         defaultMode="signup"
+        className="[&_div.mt-4.flex.gap-2>button:nth-child(2)]:hidden"
         logo={
           <img
             src="/first-bench-icon.svg"
