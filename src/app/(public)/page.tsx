@@ -7,20 +7,10 @@ import {
   useScroll,
   useTransform,
 } from 'motion/react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { BlurText } from 'motion-brew/blur-text';
 import { TiltCard } from 'motion-brew/tilt-card';
-
-const PixelScroll = dynamic(
-  () => import('motion-brew/pixel-scroll').then((m) => m.PixelScroll),
-  { ssr: false }
-);
-const TideReveal = dynamic(
-  () => import('motion-brew/tide-reveal').then((m) => m.TideReveal),
-  { ssr: false }
-);
 
 interface CourseItem {
   _id: string;
@@ -376,26 +366,19 @@ export default function HomePage() {
         className="w-full border-t border-emerald-100 py-20"
       >
         <div className="mx-auto max-w-7xl px-4">
-          <TideReveal>
-            <div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-              <div className="max-w-2xl">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                  Why First Bench
-                </span>
-                <h2 className="mt-2 text-2xl font-bold text-brand-gradient sm:text-3xl">
-                  Built for students who finish what they start
-                </h2>
-                <p className="mt-2 text-sm text-gray-600 sm:text-base">
-                  Skip lonely video playlists. Every cohort pairs small-group
-                  accountability with reliable seat reservations and verified
-                  checkout.
-                </p>
-              </div>
-              <div className="w-40 shrink-0">
-                <PixelScroll />
-              </div>
-            </div>
-          </TideReveal>
+          <div className="mb-12 max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Why First Bench
+            </span>
+            <h2 className="mt-2 text-2xl font-bold text-brand-gradient sm:text-3xl">
+              Built for students who finish what they start
+            </h2>
+            <p className="mt-2 text-sm text-gray-600 sm:text-base">
+              Skip lonely video playlists. Every cohort pairs small-group
+              accountability with reliable seat reservations and verified
+              checkout.
+            </p>
+          </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             {STUDENT_BENEFITS.map((benefit, idx) => {
