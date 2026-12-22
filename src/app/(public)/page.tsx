@@ -1,4 +1,25 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { BlurText } from 'motion-brew/blur-text';
+import { ShimmerText } from 'motion-brew/shimmer-text';
+import { TiltCard } from 'motion-brew/tilt-card';
+import { apiFetch } from '@/lib/api';
+
+interface CourseItem {
+  _id: string;
+  title: string;
+  slug: string;
+  summary: string;
+  category: string;
+  level: string;
+  price: number;
+  capacity: number;
+  seatsTaken: number;
+  startDate: string;
+  instructorId?: { name: string };
+}
 
 function BenchIcon() {
   return (
@@ -53,48 +74,218 @@ function AccountabilitySparkIcon() {
 }
 
 export default function HomePage() {
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['featured-courses'],
+    queryFn: () => apiFetch<CourseItem[]>('/courses?limit=6&sort=popular'),
+  });
+
+  const courses = data?.data ?? [];
+
   return (
-    <section className="relative flex min-h-[calc(100vh-130px)] w-full flex-col items-center justify-center overflow-hidden bg-white px-4 py-20 text-center">
-      {/* Subtle light-mode mint aura */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[680px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(64,229,157,0.18) 0%, rgba(20,184,166,0.08) 45%, transparent 72%)',
-        }}
-      />
+    <div className="w-full bg-white">
+      {/* Section 1: Editorial Hero */}
+      <section className="relative flex min-h-[calc(100vh-130px)] w-full flex-col items-center justify-center overflow-hidden bg-white px-4 py-20 text-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[680px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(64,229,157,0.18) 0%, rgba(20,184,166,0.08) 45%, transparent 72%)',
+          }}
+        />
 
-      <div className="relative mx-auto max-w-5xl">
-        <h1 className="text-4xl font-medium leading-[1.08] tracking-tight text-gray-400 sm:text-6xl md:text-7xl">
-          <span className="block">The future</span>
-          <span className="block">of online learning</span>
-          <span className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-x-4">
-            <span>is</span>
-            <BenchIcon />
-            <span className="font-semibold text-gray-950">small cohorts</span>
-            <span>+</span>
-            <AccountabilitySparkIcon />
-            <span className="font-semibold text-gray-950">
-              real accountability
+        <div className="relative mx-auto max-w-5xl">
+          <h1 className="text-4xl font-medium leading-[1.08] tracking-tight text-gray-400 sm:text-6xl md:text-7xl">
+            <span className="block">The future</span>
+            <span className="block">of online learning</span>
+            <span className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-x-4">
+              <span>is</span>
+              <BenchIcon />
+              <span className="font-semibold text-gray-950">small cohorts</span>
+              <span>+</span>
+              <AccountabilitySparkIcon />
+              <span className="font-semibold text-gray-950">
+                real accountability
+              </span>
             </span>
-          </span>
-        </h1>
+          </h1>
 
-        <p className="mx-auto mt-7 max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg">
-          Reserve your front-row seat, learn live with industry instructors, and
-          track every milestone in one place.
-        </p>
+          <p className="mx-auto mt-7 max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg">
+            Reserve your front-row seat, learn live with industry instructors,
+            and track every milestone in one place.
+          </p>
 
-        <div className="mt-10 flex justify-center">
-          <Link
-            href="/courses"
-            className="inline-flex items-center justify-center rounded-xl border border-emerald-500/40 bg-white px-7 py-3.5 text-sm font-semibold text-gray-950 shadow-[0_0_28px_rgba(64,229,157,0.45)] transition duration-200 hover:bg-[#40E59D] hover:shadow-[0_0_36px_rgba(64,229,157,0.65)]"
-          >
-            Find Your Cohort
-          </Link>
+          <div className="mt-10 flex justify-center">
+            <Link
+              href="/courses"
+              className="inline-flex items-center justify-center rounded-xl border border-emerald-500/40 bg-white px-7 py-3.5 text-sm font-semibold text-gray-950 shadow-[0_0_28px_rgba(64,229,157,0.45)] transition duration-200 hover:bg-[#40E59D] hover:shadow-[0_0_36px_rgba(64,229,157,0.65)]"
+            >
+              Find Your Cohort
+            </Link>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* Section 2A: Guarantees Strip */}
+      <section className="w-full border-y border-gray-100 bg-gray-50">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+              Atomic Seat Locks
+            </p>
+            <p className="mt-1 text-xs text-gray-600">
+              MongoDB transactions prevent overbooking
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+              30-Minute Hold Window
+            </p>
+            <p className="mt-1 text-xs text-gray-600">
+              Safe checkout window before seat release
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+              SSLCommerz Verified
+            </p>
+            <p className="mt-1 text-xs text-gray-600">
+              Server-side val_id &amp; amount validation
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+              First-Party Sessions
+            </p>
+            <p className="mt-1 text-xs text-gray-600">
+              Secure httpOnly cookie authentication
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2B: Featured Live Cohorts */}
+      <section className="w-full bg-white py-16">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <BlurText
+                as="h2"
+                text="Featured Live Cohorts"
+                className="text-2xl font-bold text-brand-gradient sm:text-3xl"
+              />
+              <p className="mt-1 text-sm text-gray-500">
+                Live seats updated atomically on every reservation
+              </p>
+            </div>
+            <Link
+              href="/courses"
+              className="text-sm font-semibold text-emerald-700 hover:underline"
+            >
+              View all courses →
+            </Link>
+          </div>
+
+          {isLoading && (
+            <div className="space-y-4">
+              <ShimmerText text="Loading live cohorts..." className="text-sm" />
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-100"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+              Could not load courses right now.{' '}
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="font-semibold underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isError && courses.length === 0 && (
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-600">
+              No published courses yet. Run the seed script or publish one from
+              the Instructor Dashboard.
+            </div>
+          )}
+
+          {!isLoading && !isError && courses.length > 0 && (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {courses.map((course) => {
+                const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
+                const fillPct = Math.min(
+                  100,
+                  Math.round(
+                    (course.seatsTaken / Math.max(1, course.capacity)) * 100
+                  )
+                );
+
+                return (
+                  <TiltCard key={course._id} maxTilt={3} hoverScale={1.01}>
+                    <Link
+                      href={`/courses/${course.slug}`}
+                      className="flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between text-xs font-medium text-gray-500">
+                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
+                            {course.category}
+                          </span>
+                          <span>{course.level}</span>
+                        </div>
+                        <h3 className="mt-3 text-lg font-bold text-gray-900">
+                          {course.title}
+                        </h3>
+                        <p className="mt-2 line-clamp-2 text-sm text-gray-600">
+                          {course.summary}
+                        </p>
+                        <p className="mt-3 text-xs text-gray-500">
+                          {course.instructorId?.name || 'First Bench Instructor'}{' '}
+                          • Starts {new Date(course.startDate).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      <div className="mt-5 space-y-2 border-t border-gray-100 pt-4">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-bold text-gray-900">
+                            ৳{course.price.toLocaleString()}
+                          </span>
+                          <span
+                            className={`text-xs font-semibold ${
+                              seatsLeft > 0 ? 'text-emerald-700' : 'text-red-600'
+                            }`}
+                          >
+                            {seatsLeft > 0
+                              ? `${seatsLeft} of ${course.capacity} seats left`
+                              : 'Cohort Full'}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                          <div
+                            className="h-full bg-brand-glow"
+                            style={{ width: `${fillPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    </Link>
+                  </TiltCard>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
