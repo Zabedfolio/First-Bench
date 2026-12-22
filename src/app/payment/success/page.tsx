@@ -3,13 +3,11 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { DownloadButton } from 'motion-brew/download-button';
-import { ReceiptButton } from 'motion-brew/receipt-button';
 import { Navbar } from '@/components/shared/Navbar';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
-  const tranId = searchParams.get('tranId') || 'FB-VERIFIED';
+  const tranId = searchParams.get('tranId');
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center">
@@ -24,37 +22,11 @@ function SuccessContent() {
           Your payment has been verified with SSLCommerz and your enrollment is
           awaiting instructor approval.
         </p>
-        <p className="mt-3 rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs text-gray-700">
-          Transaction ID: {tranId}
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <ReceiptButton
-            merchant="FIRST BENCH"
-            tagline="Course Enrollment Receipt"
-            orderId={tranId}
-            currency="৳"
-            paidLabel="Verified"
-            items={[{ qty: 1, name: 'Cohort Seat Reservation', price: 1 }]}
-          />
-          <DownloadButton
-            label="Download Receipt"
-            size="1 KB"
-            onDownload={async () => {
-              const blob = new Blob(
-                [`First Bench Receipt\nTransaction ID: ${tranId}\nStatus: Verified\n`],
-                { type: 'text/plain' }
-              );
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `first-bench-receipt-${tranId}.txt`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-          />
-        </div>
-
+        {tranId && (
+          <p className="mt-3 rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs text-gray-700">
+            Transaction ID: {tranId}
+          </p>
+        )}
         <div className="mt-6 flex justify-center gap-3">
           <Link
             href="/dashboard/student"

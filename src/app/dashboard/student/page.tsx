@@ -3,11 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { BillList } from 'motion-brew/bill-list';
-import { FuseButton } from 'motion-brew/fuse-button';
-import { GoalGauge } from 'motion-brew/goal-gauge';
-import { UsageRing } from 'motion-brew/usage-ring';
-import { useToast } from '@/components/motion/ToastProvider';
 import { apiFetch } from '@/lib/api';
 
 interface StudentStats {
@@ -44,22 +39,22 @@ interface PaymentItem {
 
 export default function StudentDashboardPage() {
   const queryClient = useQueryClient();
-  const { pushToast } = useToast();
   const [reviewCourseId, setReviewCourseId] = useState<string | null>(null);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const { data: statsRes, isLoading: statsLoading } = useQuery({
     queryKey: ['student-stats'],
     queryFn: () => apiFetch<StudentStats>('/stats/student').then((r) => r.data),
   });
 
-  const { data: enrollments = [], isLoading: enrollmentsLoading } = useQuery({
+  const { data: enrollmentsRes, isLoading: enrollmentsLoading } = useQuery({
     queryKey: ['my-enrollments'],
     queryFn: () => apiFetch<EnrollmentItem[]>('/enrollments/mine').then((r) => r.data),
   });
 
-  const { data: payments = [], isLoading: paymentsLoading } = useQuery({
+  const { data: paymentsRes, isLoading: paymentsLoading } = useQuery({
     queryKey: ['my-payments'],
     queryFn: () => apiFetch<PaymentItem[]>('/payments/mine').then((r) => r.data),
   });
@@ -68,16 +63,8 @@ export default function StudentDashboardPage() {
     mutationFn: (id: string) =>
       apiFetch(`/enrollments/${id}/cancel`, { method: 'PATCH' }),
     onSuccess: () => {
-      pushToast({ kind: 'success', title: 'Pending seat hold cancelled' });
       queryClient.invalidateQueries({ queryKey: ['my-enrollments'] });
       queryClient.invalidateQueries({ queryKey: ['student-stats'] });
-    },
-    onError: (err) => {
-      pushToast({
-        kind: 'error',
-        title: 'Cancel failed',
-        description: err instanceof Error ? err.message : undefined,
-      });
     },
   });
 
@@ -90,21 +77,15 @@ export default function StudentDashboardPage() {
     onSuccess: () => {
       setReviewCourseId(null);
       setComment('');
-      pushToast({ kind: 'success', title: 'Review submitted' });
+      setFeedback('Review submitted.');
     },
     onError: (err) => {
-      pushToast({
-        kind: 'error',
-        title: 'Could not submit review',
-        description: err instanceof Error ? err.message : undefined,
-      });
+      setFeedback(err instanceof Error ? err.message : 'Could not submit review');
     },
   });
 
-  const enrolled = statsRes?.enrolledCount ?? 0;
-  const completed = statsRes?.completedCount ?? 0;
-  const totalSpent = statsRes?.totalSpent ?? 0;
-  const completionPct = enrolled > 0 ? Math.round((completed / enrolled) * 100) : 0;
+  const enrollments = enrollmentsRes ?? [];
+  const payments = paymentsRes ?? [];
 
   return (
     <div className="space-y-8">
@@ -117,7 +98,12 @@ export default function StudentDashboardPage() {
         </p>
       </div>
 
-      {/* Real Summary Cards + Motion Brew Progress */}
+      {feedback && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          {feedback}
+        </div>
+      )}
+
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {statsLoading ? (
           [1, 2, 3, 4].map((n) => (
@@ -127,11 +113,15 @@ export default function StudentDashboardPage() {
           <>
             <div className="rounded-xl border border-gray-200 bg-white p-5">
               <p className="text-xs font-medium text-gray-500">Enrolled</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900">{enrolled}</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                {statsRes?.enrolledCount ?? 0}
+              </p>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-5">
               <p className="text-xs font-medium text-gray-500">Completed</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900">{completed}</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                {statsRes?.completedCount ?? 0}
+              </p>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-5">
               <p className="text-xs font-medium text-gray-500">Pending Holds</p>
@@ -142,37 +132,11 @@ export default function StudentDashboardPage() {
             <div className="rounded-xl border border-gray-200 bg-white p-5">
               <p className="text-xs font-medium text-gray-500">Total Spent</p>
               <p className="mt-1 text-2xl font-bold text-gray-900">
-                ৳{totalSpent.toLocaleString()}
+                ৳{(statsRes?.totalSpent ?? 0).toLocaleString()}
               </p>
             </div>
           </>
         )}
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-2">
-        <UsageRing
-          title="Cohort Progress"
-          metrics={[
-            {
-              label: 'Completed',
-              value: completed,
-              goal: Math.max(1, enrolled),
-              unit: 'courses',
-            },
-            {
-              label: 'Pending',
-              value: statsRes?.pendingCount ?? 0,
-              goal: Math.max(1, enrolled + (statsRes?.pendingCount ?? 0)),
-              unit: 'holds',
-            },
-          ]}
-        />
-        <GoalGauge
-          title="Completion Goal"
-          subtitle="Percentage of enrolled courses completed"
-          value={completionPct}
-          goal={100}
-        />
       </section>
 
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
@@ -203,7 +167,7 @@ export default function StudentDashboardPage() {
                     <span className="font-semibold capitalize">{item.status}</span>
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap gap-2">
                   {item.status === 'pending' && (
                     <>
                       <Link
@@ -212,18 +176,13 @@ export default function StudentDashboardPage() {
                       >
                         Pay Now
                       </Link>
-                      <FuseButton
-                        size="sm"
-                        commitOn="fuse"
-                        duration={3500}
-                        doneLabel="Cancelled"
-                        onCommit={() => cancelMutation.mutate(item._id)}
-                        onUndo={() =>
-                          pushToast({ kind: 'info', title: 'Cancellation undone' })
-                        }
+                      <button
+                        type="button"
+                        onClick={() => cancelMutation.mutate(item._id)}
+                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
                       >
                         Cancel Hold
-                      </FuseButton>
+                      </button>
                     </>
                   )}
                   {(item.status === 'approved' || item.status === 'completed') &&
@@ -293,25 +252,36 @@ export default function StudentDashboardPage() {
       )}
 
       <section className="rounded-2xl border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-bold text-gray-900">Payment History</h2>
+        <h2 className="text-lg font-bold text-gray-900">Payment History</h2>
         {paymentsLoading ? (
-          <div className="h-20 animate-pulse rounded-xl bg-gray-100" />
+          <div className="mt-4 h-20 animate-pulse rounded-xl bg-gray-100" />
         ) : payments.length === 0 ? (
-          <p className="text-sm text-gray-500">No payments yet.</p>
+          <p className="mt-4 text-sm text-gray-500">No payments yet.</p>
         ) : (
-          <BillList
-            title="Verified & Pending Transactions"
-            currency="BDT"
-            bills={payments.map((p) => ({
-              id: p._id,
-              name: p.enrollmentId?.courseId?.title || p.tranId,
-              amount: p.amount,
-              due: new Date(p.createdAt),
-              paid: p.status === 'valid',
-              icon: 'cloud',
-              kind: 'Tuition',
-            }))}
-          />
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-gray-200 text-xs text-gray-500">
+                <tr>
+                  <th className="py-2">Transaction</th>
+                  <th className="py-2">Course</th>
+                  <th className="py-2">Amount</th>
+                  <th className="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {payments.map((p) => (
+                  <tr key={p._id}>
+                    <td className="py-2.5 font-mono text-xs">{p.tranId}</td>
+                    <td className="py-2.5">
+                      {p.enrollmentId?.courseId?.title || '—'}
+                    </td>
+                    <td className="py-2.5">৳{p.amount.toLocaleString()}</td>
+                    <td className="py-2.5 capitalize">{p.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

@@ -1,15 +1,9 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { BookOpen, FileText, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { AvatarTestimonial } from 'motion-brew/avatar-testimonial';
-import { BlurAccordion } from 'motion-brew/blur-accordion';
-import { LiquidTabs } from 'motion-brew/liquid-tabs';
-import { ProfileCard } from 'motion-brew/profile-card';
-import { useToast } from '@/components/motion/ToastProvider';
 import { ApiError, apiFetch } from '@/lib/api';
 
 interface CourseDetail {
@@ -29,7 +23,7 @@ interface CourseDetail {
   tags: string[];
   ratingAvg: number;
   ratingCount: number;
-  instructorId?: { name: string; avatarUrl?: string };
+  instructorId?: { name: string };
 }
 
 interface ReviewItem {
@@ -37,13 +31,12 @@ interface ReviewItem {
   rating: number;
   comment: string;
   createdAt: string;
-  studentId?: { name: string; avatarUrl?: string };
+  studentId?: { name: string };
 }
 
 function CourseDetailContent() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { pushToast } = useToast();
   const [enrollError, setEnrollError] = useState<string | null>(null);
 
   const { data: courseRes, isLoading, isError } = useQuery({
@@ -66,11 +59,6 @@ function CourseDetailContent() {
         body: JSON.stringify({ courseId }),
       }),
     onSuccess: (res) => {
-      pushToast({
-        kind: 'success',
-        title: 'Seat reserved for 30 minutes',
-        description: 'Complete payment on the next screen.',
-      });
       router.push(`/checkout/${res.data._id}`);
     },
     onError: (err) => {
@@ -78,9 +66,9 @@ function CourseDetailContent() {
         router.push(`/login?next=/courses/${params.slug}`);
         return;
       }
-      const msg = err instanceof Error ? err.message : 'Could not reserve seat';
-      setEnrollError(msg);
-      pushToast({ kind: 'error', title: 'Reservation failed', description: msg });
+      setEnrollError(
+        err instanceof Error ? err.message : 'Could not reserve seat'
+      );
     },
   });
 
@@ -107,26 +95,13 @@ function CourseDetailContent() {
 
   const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
   const reviews = reviewsRes?.data ?? [];
-  const startDateObj = new Date(course.startDate);
-
-  const curriculumItems = course.curriculum.map((sec, idx) => ({
-    id: `sec-${idx}`,
-    title: sec.title,
-    content: (
-      <ul className="list-disc space-y-1 pl-5 text-sm text-gray-600">
-        {sec.lessons.map((l, i) => (
-          <li key={i}>{l}</li>
-        ))}
-      </ul>
-    ),
-  }));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="space-y-8 lg:col-span-2">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-gray-500">
+            <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
               <span className="rounded-md bg-gray-100 px-2.5 py-1 text-gray-700">
                 {course.category}
               </span>
@@ -141,89 +116,75 @@ function CourseDetailContent() {
               {course.title}
             </h1>
             <p className="mt-3 text-base text-gray-600">{course.summary}</p>
+            <p className="mt-2 text-sm text-gray-500">
+              Instructor:{' '}
+              <span className="font-medium text-gray-900">
+                {course.instructorId?.name || 'First Bench Instructor'}
+              </span>
+            </p>
           </div>
 
-          <LiquidTabs
-            tabs={[
-              {
-                id: 'overview',
-                label: 'Overview',
-                icon: FileText,
-                content: (
-                  <div className="space-y-4 pt-4">
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-gray-600">
-                      {course.description}
-                    </p>
-                    {course.schedule.length > 0 && (
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm">
-                        <span className="font-semibold text-gray-900">
-                          Class Schedule:{' '}
-                        </span>
-                        <span className="text-gray-700">
-                          {course.schedule.join(' • ')}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                ),
-              },
-              {
-                id: 'curriculum',
-                label: 'Curriculum',
-                icon: BookOpen,
-                content: (
-                  <div className="pt-4">
-                    {curriculumItems.length === 0 ? (
-                      <p className="text-sm text-gray-500">
-                        Curriculum details will be published soon.
-                      </p>
-                    ) : (
-                      <BlurAccordion items={curriculumItems} />
-                    )}
-                  </div>
-                ),
-              },
-              {
-                id: 'reviews',
-                label: `Reviews (${reviews.length})`,
-                icon: MessageSquare,
-                content: (
-                  <div className="pt-4">
-                    {reviews.length === 0 ? (
-                      <p className="text-sm text-gray-500">
-                        No verified student reviews yet.
-                      </p>
-                    ) : (
-                      <AvatarTestimonial
-                        items={reviews.map((r) => ({
-                          quote: r.comment,
-                          name: r.studentId?.name || 'Verified Student',
-                          role: 'Student',
-                          avatar: r.studentId?.avatarUrl,
-                          rating: r.rating,
-                        }))}
-                      />
-                    )}
-                  </div>
-                ),
-              },
-            ]}
-          />
+          <section>
+            <h2 className="text-lg font-bold text-gray-900">About this course</h2>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-600">
+              {course.description}
+            </p>
+          </section>
 
-          <ProfileCard
-            name={course.instructorId?.name || 'First Bench Instructor'}
-            role={`${course.category} Instructor`}
-            location={null}
-            status={null}
-            bio={`Teaching ${course.title} on First Bench.`}
-            avatar={course.instructorId?.avatarUrl}
-            skills={course.tags.length > 0 ? course.tags : [course.category]}
-            stats={[
-              { label: 'Enrolled', value: course.seatsTaken },
-              { label: 'Capacity', value: course.capacity },
-              { label: 'Rating', value: course.ratingAvg, decimals: 1 },
-            ]}
-          />
+          <section>
+            <h2 className="text-lg font-bold text-gray-900">Curriculum</h2>
+            {course.curriculum.length === 0 ? (
+              <p className="mt-2 text-sm text-gray-500">
+                Curriculum details will be published soon.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {course.curriculum.map((section, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                  >
+                    <h3 className="font-semibold text-gray-900">
+                      {section.title}
+                    </h3>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-600">
+                      {section.lessons.map((lesson, lIdx) => (
+                        <li key={lIdx}>{lesson}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-gray-900">Student Reviews</h2>
+            {reviews.length === 0 ? (
+              <p className="mt-2 text-sm text-gray-500">No reviews yet.</p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {reviews.map((review) => (
+                  <div
+                    key={review._id}
+                    className="rounded-xl border border-gray-200 bg-white p-4"
+                  >
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold text-gray-900">
+                        {review.studentId?.name || 'Student'}
+                      </span>
+                      <span className="text-amber-600">
+                        {'★'.repeat(review.rating)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-gray-600">
+                      {review.comment}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
 
         <div>
@@ -232,7 +193,7 @@ function CourseDetailContent() {
               ৳{course.price.toLocaleString()}
             </div>
             <p className="mt-1 text-xs text-gray-500">
-              Starts {startDateObj.toLocaleDateString()}
+              Starts {new Date(course.startDate).toLocaleDateString()}
             </p>
 
             <div className="mt-4 space-y-2 border-y border-gray-100 py-4 text-sm text-gray-600">

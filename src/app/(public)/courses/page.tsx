@@ -2,12 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { AmountSlider } from 'motion-brew/amount-slider';
-import { MorphSearch } from 'motion-brew/morph-search';
-import { PillTabs } from 'motion-brew/pill-tabs';
-import { SearchModal } from 'motion-brew/search-modal';
 import { apiFetch } from '@/lib/api';
 
 interface CourseItem {
@@ -20,22 +15,17 @@ interface CourseItem {
   price: number;
   capacity: number;
   seatsTaken: number;
+  ratingAvg: number;
+  ratingCount: number;
+  instructorId?: { name: string };
 }
 
-const CATEGORY_TABS = [
-  { id: '', label: 'All' },
-  { id: 'Web Development', label: 'Web Dev' },
-  { id: 'Backend', label: 'Backend' },
-  { id: 'Design & UI', label: 'Design & UI' },
-  { id: 'Data Science', label: 'Data Science' },
-];
-
 export default function CoursesPage() {
-  const router = useRouter();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [level, setLevel] = useState('');
-  const [maxPrice, setMaxPrice] = useState<number>(15000);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
 
@@ -43,7 +33,8 @@ export default function CoursesPage() {
   if (q.trim()) params.set('q', q.trim());
   if (category) params.set('category', category);
   if (level) params.set('level', level);
-  if (maxPrice < 15000) params.set('maxPrice', String(maxPrice));
+  if (minPrice) params.set('minPrice', minPrice);
+  if (maxPrice) params.set('maxPrice', maxPrice);
   params.set('sort', sort);
   params.set('page', String(page));
   params.set('limit', '9');
@@ -61,119 +52,101 @@ export default function CoursesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
-      <SearchModal
-        modal
-        placeholder="Search courses (Ctrl+K)..."
-        groups={['Courses']}
-        items={courses.map((c) => ({
-          id: c.slug,
-          title: c.title,
-          group: 'Courses',
-          meta: `৳${c.price.toLocaleString()}`,
-        }))}
-        onSelect={(item) => {
-          if ('group' in item) {
-            router.push(`/courses/${item.id}`);
-          }
-        }}
-      />
-
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <h1 className="text-3xl font-bold text-brand-gradient">
-            Explore Courses
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Press <kbd className="rounded border px-1.5 py-0.5 text-xs">Ctrl+K</kbd> or filter by category, level, and budget
-          </p>
-        </div>
-
-        <MorphSearch
-          placeholder="Quick jump to a course..."
-          items={courses.map((c) => ({
-            title: c.title,
-            subtitle: `${c.category} • ৳${c.price.toLocaleString()}`,
-          }))}
-          onSelect={(item) => {
-            const match = courses.find((c) => c.title === item.title);
-            if (match) router.push(`/courses/${match.slug}`);
-          }}
-        />
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-brand-gradient">
+          Explore Courses
+        </h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Filter by category, level, or budget and reserve your seat
+        </p>
       </div>
 
-      <div className="grid gap-6 rounded-2xl border border-gray-200 bg-gray-50 p-5 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <PillTabs
-            tabs={CATEGORY_TABS}
-            value={category}
-            onValueChange={(val) => {
-              setCategory(val);
+      <div className="mb-8 grid gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-6">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Search courses..."
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none lg:col-span-2"
+        />
+
+        <select
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+        >
+          <option value="">All Categories</option>
+          <option value="Web Development">Web Development</option>
+          <option value="Backend">Backend</option>
+          <option value="Design & UI">Design &amp; UI</option>
+          <option value="Data Science">Data Science</option>
+        </select>
+
+        <select
+          value={level}
+          onChange={(e) => {
+            setLevel(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+        >
+          <option value="">All Levels</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+
+        <div className="flex gap-2">
+          <input
+            type="number"
+            min={0}
+            value={minPrice}
+            onChange={(e) => {
+              setMinPrice(e.target.value);
               setPage(1);
             }}
+            placeholder="Min ৳"
+            className="w-1/2 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900"
           />
-
-          <div className="flex flex-wrap gap-3">
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Keyword search..."
-              className="min-w-[200px] flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
-            />
-            <select
-              value={level}
-              onChange={(e) => {
-                setLevel(e.target.value);
-                setPage(1);
-              }}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
-            >
-              <option value="">All Levels</option>
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
-              }}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
-            >
-              <option value="newest">Newest</option>
-              <option value="popular">Most Popular</option>
-              <option value="rating">Top Rated</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <AmountSlider
-            label="Max Course Fee (BDT)"
-            min={500}
-            max={15000}
-            step={500}
-            defaultValue={maxPrice}
-            currency="BDT"
-            cta="Apply Budget"
-            onSubmit={(val) => {
-              setMaxPrice(val);
+          <input
+            type="number"
+            min={0}
+            value={maxPrice}
+            onChange={(e) => {
+              setMaxPrice(e.target.value);
               setPage(1);
             }}
+            placeholder="Max ৳"
+            className="w-1/2 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900"
           />
         </div>
+
+        <select
+          value={sort}
+          onChange={(e) => {
+            setSort(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+        >
+          <option value="newest">Newest</option>
+          <option value="popular">Most Popular</option>
+          <option value="rating">Top Rated</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+        </select>
       </div>
 
       {isLoading && (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((n) => (
+          {[1, 2, 3, 4, 5, 6].map((n) => (
             <div
               key={n}
               className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-100"
@@ -244,7 +217,7 @@ export default function CoursesPage() {
             })}
           </div>
 
-          <div className="mt-6 flex items-center justify-between text-sm">
+          <div className="mt-8 flex items-center justify-between text-sm">
             <span className="text-gray-500">
               Page {meta.page} of {meta.totalPages} ({meta.total} courses)
             </span>
