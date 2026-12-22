@@ -56,9 +56,6 @@ export function Navbar() {
           <Link href="/about" className="hover:text-emerald-700">
             About
           </Link>
-          <Link href="/showcase" className="hover:text-emerald-700">
-            Showcase
-          </Link>
           {me ? (
             <AccountMenu
               name={me.name}
@@ -111,9 +108,6 @@ export function Navbar() {
             </Link>
             <Link href="/about" onClick={() => setMenuOpen(false)}>
               About
-            </Link>
-            <Link href="/showcase" onClick={() => setMenuOpen(false)}>
-              Showcase
             </Link>
             {me ? (
               <>
