@@ -1,35 +1,8 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { apiFetch } from '@/lib/api';
-import { authClient, getDashboardPath } from '@/lib/auth';
-
-interface MeUser {
-  id: string;
-  name: string;
-  email: string;
-  role: 'student' | 'instructor' | 'admin';
-}
 
 export function Navbar() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  const { data: me } = useQuery({
-    queryKey: ['auth-me'],
-    queryFn: () => apiFetch<MeUser>('/auth/me').then((r) => r.data),
-    retry: false,
-  });
-
-  async function handleSignOut() {
-    await authClient.signOut();
-    queryClient.removeQueries({ queryKey: ['auth-me'] });
-    router.push('/');
-    router.refresh();
-  }
-
   return (
     <header className="border-b border-gray-200 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -50,26 +23,12 @@ export function Navbar() {
           <Link href="/about" className="hover:text-gray-900">
             About
           </Link>
-          {me ? (
-            <>
-              <Link
-                href={getDashboardPath(me.role)}
-                className="font-semibold text-emerald-700"
-              >
-                Dashboard
-              </Link>
-              <button type="button" onClick={handleSignOut}>
-                Sign out
-              </button>
-            </>
-          ) : (
-            <>
-              <Link href="/login">Sign in</Link>
-              <Link href="/register" className="font-semibold text-emerald-700">
-                Register
-              </Link>
-            </>
-          )}
+          <Link href="/login" className="hover:text-gray-900">
+            Sign in
+          </Link>
+          <Link href="/register" className="font-semibold text-emerald-700">
+            Register
+          </Link>
         </nav>
       </div>
     </header>

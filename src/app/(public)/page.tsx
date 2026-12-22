@@ -1,11 +1,8 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { BlurText } from 'motion-brew/blur-text';
-import { ShimmerText } from 'motion-brew/shimmer-text';
 import { TiltCard } from 'motion-brew/tilt-card';
-import { apiFetch } from '@/lib/api';
 
 interface CourseItem {
   _id: string;
@@ -18,8 +15,53 @@ interface CourseItem {
   capacity: number;
   seatsTaken: number;
   startDate: string;
-  instructorId?: { name: string };
+  instructorName: string;
 }
+
+const FEATURED_COHORTS: CourseItem[] = [
+  {
+    _id: 'cohort-1',
+    title: 'Full-Stack Next.js & Express Bootcamp',
+    slug: 'fullstack-nextjs-express-bootcamp',
+    summary:
+      'Build production web apps with TypeScript, MongoDB, and atomic transactions.',
+    category: 'Web Development',
+    level: 'Intermediate',
+    price: 4500,
+    capacity: 25,
+    seatsTaken: 18,
+    startDate: '2027-01-10',
+    instructorName: 'Tariq Hasan',
+  },
+  {
+    _id: 'cohort-2',
+    title: 'System Design for Backend Engineers',
+    slug: 'system-design-backend-engineers',
+    summary:
+      'Master caching, queues, transactions, and fault-tolerant APIs.',
+    category: 'Backend',
+    level: 'Advanced',
+    price: 5500,
+    capacity: 20,
+    seatsTaken: 15,
+    startDate: '2027-01-17',
+    instructorName: 'Tariq Hasan',
+  },
+  {
+    _id: 'cohort-3',
+    title: 'UI Engineering with Tailwind CSS & Motion',
+    slug: 'ui-engineering-tailwind-motion',
+    summary:
+      'Craft responsive, accessible interfaces with modern CSS and spring physics.',
+    category: 'Design & UI',
+    level: 'Beginner',
+    price: 3000,
+    capacity: 30,
+    seatsTaken: 19,
+    startDate: '2027-01-20',
+    instructorName: 'Tariq Hasan',
+  },
+];
 
 function BenchIcon() {
   return (
@@ -74,13 +116,6 @@ function AccountabilitySparkIcon() {
 }
 
 export default function HomePage() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['featured-courses'],
-    queryFn: () => apiFetch<CourseItem[]>('/courses?limit=6&sort=popular'),
-  });
-
-  const courses = data?.data ?? [];
-
   return (
     <div className="w-full bg-white">
       {/* Section 1: Editorial Hero */}
@@ -186,104 +221,68 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {isLoading && (
-            <div className="space-y-4">
-              <ShimmerText text="Loading live cohorts..." className="text-sm" />
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-100"
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURED_COHORTS.map((course) => {
+              const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
+              const fillPct = Math.min(
+                100,
+                Math.round(
+                  (course.seatsTaken / Math.max(1, course.capacity)) * 100
+                )
+              );
 
-          {isError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-              Could not load courses right now.{' '}
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="font-semibold underline"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
-          {!isLoading && !isError && courses.length === 0 && (
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-600">
-              No published courses yet. Run the seed script or publish one from
-              the Instructor Dashboard.
-            </div>
-          )}
-
-          {!isLoading && !isError && courses.length > 0 && (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {courses.map((course) => {
-                const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
-                const fillPct = Math.min(
-                  100,
-                  Math.round(
-                    (course.seatsTaken / Math.max(1, course.capacity)) * 100
-                  )
-                );
-
-                return (
-                  <TiltCard key={course._id} maxTilt={3} hoverScale={1.01}>
-                    <Link
-                      href={`/courses/${course.slug}`}
-                      className="flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between text-xs font-medium text-gray-500">
-                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
-                            {course.category}
-                          </span>
-                          <span>{course.level}</span>
-                        </div>
-                        <h3 className="mt-3 text-lg font-bold text-gray-900">
-                          {course.title}
-                        </h3>
-                        <p className="mt-2 line-clamp-2 text-sm text-gray-600">
-                          {course.summary}
-                        </p>
-                        <p className="mt-3 text-xs text-gray-500">
-                          {course.instructorId?.name || 'First Bench Instructor'}{' '}
-                          • Starts {new Date(course.startDate).toLocaleDateString()}
-                        </p>
+              return (
+                <TiltCard key={course._id} maxTilt={3} hoverScale={1.01}>
+                  <Link
+                    href={`/courses/${course.slug}`}
+                    className="flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-medium text-gray-500">
+                        <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
+                          {course.category}
+                        </span>
+                        <span>{course.level}</span>
                       </div>
+                      <h3 className="mt-3 text-lg font-bold text-gray-900">
+                        {course.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-sm text-gray-600">
+                        {course.summary}
+                      </p>
+                      <p className="mt-3 text-xs text-gray-500">
+                        {course.instructorName} • Starts{' '}
+                        {new Date(course.startDate).toLocaleDateString()}
+                      </p>
+                    </div>
 
-                      <div className="mt-5 space-y-2 border-t border-gray-100 pt-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-bold text-gray-900">
-                            ৳{course.price.toLocaleString()}
-                          </span>
-                          <span
-                            className={`text-xs font-semibold ${
-                              seatsLeft > 0 ? 'text-emerald-700' : 'text-red-600'
-                            }`}
-                          >
-                            {seatsLeft > 0
-                              ? `${seatsLeft} of ${course.capacity} seats left`
-                              : 'Cohort Full'}
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
-                          <div
-                            className="h-full bg-brand-glow"
-                            style={{ width: `${fillPct}%` }}
-                          />
-                        </div>
+                    <div className="mt-5 space-y-2 border-t border-gray-100 pt-4">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-bold text-gray-900">
+                          ৳{course.price.toLocaleString()}
+                        </span>
+                        <span
+                          className={`text-xs font-semibold ${
+                            seatsLeft > 0 ? 'text-emerald-700' : 'text-red-600'
+                          }`}
+                        >
+                          {seatsLeft > 0
+                            ? `${seatsLeft} of ${course.capacity} seats left`
+                            : 'Cohort Full'}
+                        </span>
                       </div>
-                    </Link>
-                  </TiltCard>
-                );
-              })}
-            </div>
-          )}
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                        <div
+                          className="h-full bg-brand-glow"
+                          style={{ width: `${fillPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </Link>
+                </TiltCard>
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>
