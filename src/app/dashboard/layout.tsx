@@ -1,61 +1,22 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen, LayoutDashboard, LogOut, Shield, UserCheck } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
-import { apiFetch } from '@/lib/api';
-import { authClient, getDashboardPath, type UserRole } from '@/lib/auth';
+import { usePathname } from 'next/navigation';
+import { Suspense, type ReactNode } from 'react';
 
-interface MeUser {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  notificationsOn: boolean;
-}
-
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+function DashboardLayoutContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const queryClient = useQueryClient();
 
-  const { data: me, isLoading, isError } = useQuery({
-    queryKey: ['auth-me'],
-    queryFn: () => apiFetch<MeUser>('/auth/me').then((r) => r.data),
-    retry: false,
-  });
-
-  useEffect(() => {
-    if (isError) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
-    if (!me) return;
-
-    const expectedPrefix = getDashboardPath(me.role);
-    if (!pathname.startsWith(expectedPrefix)) {
-      router.replace(expectedPrefix);
-    }
-  }, [isError, me, pathname, router]);
-
-  async function handleSignOut() {
-    await authClient.signOut();
-    queryClient.removeQueries({ queryKey: ['auth-me'] });
-    router.push('/login');
-  }
-
-  if (isLoading || !me) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 text-sm text-gray-500">
-        Loading your dashboard...
-      </div>
-    );
-  }
+  const currentRole = pathname.startsWith('/dashboard/admin')
+    ? 'admin'
+    : pathname.startsWith('/dashboard/instructor')
+      ? 'instructor'
+      : 'student';
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 md:flex-row">
-      <aside className="w-full border-b border-gray-200 bg-white p-4 md:w-64 md:border-b-0 md:border-r">
+      <aside className="w-full shrink-0 border-b border-gray-200 bg-white p-5 md:w-64 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between md:block">
           <Link href="/" className="flex items-center gap-2.5">
             <img
@@ -64,42 +25,76 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               width={28}
               height={28}
             />
-            <span className="font-bold text-gray-900">First Bench</span>
+            <span className="font-bold text-gray-950">First Bench</span>
           </Link>
-          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold capitalize text-emerald-800 md:mt-2 md:inline-block">
-            {me.role}
+          <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-emerald-800 md:mt-3">
+            {currentRole} workspace
           </span>
         </div>
 
-        <div className="mt-4 border-t border-gray-100 pt-4 text-xs text-gray-500">
-          <p className="font-semibold text-gray-900">{me.name}</p>
-          <p className="truncate">{me.email}</p>
-        </div>
-
-        <nav className="mt-4 flex flex-wrap gap-2 text-sm md:flex-col">
+        <nav className="mt-6 flex flex-wrap gap-1.5 text-sm md:flex-col">
           <Link
-            href={getDashboardPath(me.role)}
-            className="rounded-lg bg-emerald-50 px-3 py-2 font-medium text-emerald-900"
+            href="/dashboard/student"
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 font-medium transition ${
+              currentRole === 'student'
+                ? 'bg-[#40E59D]/20 font-semibold text-emerald-950'
+                : 'text-gray-600 hover:bg-gray-100'
+            }`}
           >
-            Overview
+            <LayoutDashboard className="size-4" />
+            Student View
           </Link>
+          <Link
+            href="/dashboard/instructor"
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 font-medium transition ${
+              currentRole === 'instructor'
+                ? 'bg-[#40E59D]/20 font-semibold text-emerald-950'
+                : 'text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            <UserCheck className="size-4" />
+            Instructor View
+          </Link>
+          <Link
+            href="/dashboard/admin"
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 font-medium transition ${
+              currentRole === 'admin'
+                ? 'bg-[#40E59D]/20 font-semibold text-emerald-950'
+                : 'text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            <Shield className="size-4" />
+            Admin View
+          </Link>
+
+          <div className="my-2 hidden border-t border-gray-100 md:block" />
+
           <Link
             href="/courses"
-            className="rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 font-medium text-gray-600 hover:bg-gray-100"
           >
+            <BookOpen className="size-4" />
             Browse Courses
           </Link>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="rounded-lg px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50"
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 font-medium text-gray-600 hover:bg-gray-100"
           >
-            Sign out
-          </button>
+            <LogOut className="size-4" />
+            Back to Home
+          </Link>
         </nav>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-8">{children}</main>
+      <main className="flex-1 p-5 sm:p-8">{children}</main>
     </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </Suspense>
   );
 }

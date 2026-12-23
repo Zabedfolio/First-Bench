@@ -2,49 +2,20 @@
 
 import { useRouter } from 'next/navigation';
 import { AuthCard, type AuthDetails } from 'motion-brew/auth-card';
-import { authClient, getDashboardPath } from '@/lib/auth';
+import { getDashboardPath } from '@/lib/auth';
 
 export default function RegisterPage() {
   const router = useRouter();
 
-  async function handleAuthSubmit(details: AuthDetails) {
-    if (details.mode === 'signin') {
-      const { error } = await authClient.signIn.email({
-        email: details.email,
-        password: details.password,
-      });
-      if (error) {
-        throw new Error(error.message || 'Sign in failed');
-      }
-      router.push(getDashboardPath('student'));
-      router.refresh();
-      return;
-    }
-
-    const { error } = await authClient.signUp.email({
-      name: details.name || 'Student',
-      email: details.email,
-      password: details.password,
-    });
-    if (error) {
-      throw new Error(error.message || 'Registration failed');
-    }
-
+  async function handleAuthSubmit(_details: AuthDetails) {
     router.push(getDashboardPath('student'));
-    router.refresh();
   }
 
   async function handleSocial(provider: 'google' | 'apple' | 'github') {
     if (provider !== 'google') {
       throw new Error('Only Google sign-in is enabled');
     }
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: getDashboardPath('student'),
-    });
-    if (error) {
-      throw new Error(error.message || 'Google sign-in failed');
-    }
+    router.push(getDashboardPath('student'));
   }
 
   return (

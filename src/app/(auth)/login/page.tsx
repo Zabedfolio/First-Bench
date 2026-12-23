@@ -3,8 +3,14 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { AuthCard, type AuthDetails } from 'motion-brew/auth-card';
-import { apiFetch } from '@/lib/api';
-import { authClient, getSafeNextUrl } from '@/lib/auth';
+import { getDashboardPath, getSafeNextUrl } from '@/lib/auth';
+
+function inferRoleFromEmail(email: string): 'student' | 'instructor' | 'admin' {
+  const lower = email.toLowerCase();
+  if (lower.includes('admin')) return 'admin';
+  if (lower.includes('instructor')) return 'instructor';
+  return 'student';
+}
 
 function LoginContent() {
   const router = useRouter();
@@ -12,50 +18,16 @@ function LoginContent() {
   const nextParam = searchParams.get('next');
 
   async function handleAuthSubmit(details: AuthDetails) {
-    if (details.mode === 'signup') {
-      const { error } = await authClient.signUp.email({
-        name: details.name || 'Student',
-        email: details.email,
-        password: details.password,
-      });
-      if (error) {
-        throw new Error(error.message || 'Registration failed');
-      }
-      router.push(getSafeNextUrl(nextParam, 'student'));
-      router.refresh();
-      return;
-    }
-
-    const { error } = await authClient.signIn.email({
-      email: details.email,
-      password: details.password,
-    });
-    if (error) {
-      throw new Error(error.message || 'Invalid email or password');
-    }
-
-    try {
-      const me = await apiFetch<{ role: string }>('/auth/me');
-      router.push(getSafeNextUrl(nextParam, me.data.role));
-      router.refresh();
-    } catch {
-      router.push(getSafeNextUrl(nextParam));
-      router.refresh();
-    }
+    const role =
+      details.mode === 'signup' ? 'student' : inferRoleFromEmail(details.email);
+    router.push(getSafeNextUrl(nextParam, role));
   }
 
   async function handleSocial(provider: 'google' | 'apple' | 'github') {
     if (provider !== 'google') {
       throw new Error('Only Google sign-in is enabled');
     }
-    const callbackURL = getSafeNextUrl(nextParam);
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL,
-    });
-    if (error) {
-      throw new Error(error.message || 'Google sign-in failed');
-    }
+    router.push(getSafeNextUrl(nextParam, 'student'));
   }
 
   return (

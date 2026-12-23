@@ -1,247 +1,264 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { useMemo, useState } from 'react';
+import { BlurText } from '@/components/blur-text';
+import { MOCK_COURSES } from '@/lib/mockData';
+import { TiltCard } from 'motion-brew/tilt-card';
 
-interface CourseItem {
-  _id: string;
-  title: string;
-  slug: string;
-  summary: string;
-  category: string;
-  level: string;
-  price: number;
-  capacity: number;
-  seatsTaken: number;
-  ratingAvg: number;
-  ratingCount: number;
-  instructorId?: { name: string };
-}
+const CATEGORIES = ['All', 'Web Development', 'Backend', 'Design & UI'];
+const LEVELS = ['All Levels', 'Beginner', 'Intermediate', 'Advanced'];
 
 export default function CoursesPage() {
   const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
-  const [level, setLevel] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [sort, setSort] = useState('newest');
-  const [page, setPage] = useState(1);
+  const [category, setCategory] = useState('All');
+  const [level, setLevel] = useState('All Levels');
+  const [maxPrice, setMaxPrice] = useState<number>(6000);
+  const [sort, setSort] = useState<'popular' | 'price_asc' | 'price_desc' | 'rating'>('popular');
 
-  const params = new URLSearchParams();
-  if (q.trim()) params.set('q', q.trim());
-  if (category) params.set('category', category);
-  if (level) params.set('level', level);
-  if (minPrice) params.set('minPrice', minPrice);
-  if (maxPrice) params.set('maxPrice', maxPrice);
-  params.set('sort', sort);
-  params.set('page', String(page));
-  params.set('limit', '9');
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    const list = MOCK_COURSES.filter((c) => {
+      if (category !== 'All' && c.category !== category) return false;
+      if (level !== 'All Levels' && c.level !== level) return false;
+      if (c.price > maxPrice) return false;
+      if (
+        query &&
+        !c.title.toLowerCase().includes(query) &&
+        !c.summary.toLowerCase().includes(query) &&
+        !c.tags.some((t) => t.toLowerCase().includes(query))
+      ) {
+        return false;
+      }
+      return true;
+    });
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['courses', params.toString()],
-    queryFn: () => apiFetch<CourseItem[]>(`/courses?${params.toString()}`),
-  });
-
-  const courses = data?.data ?? [];
-  const meta = (data?.meta ?? { page: 1, totalPages: 1, total: 0 }) as {
-    page: number;
-    totalPages: number;
-    total: number;
-  };
+    return [...list].sort((a, b) => {
+      if (sort === 'price_asc') return a.price - b.price;
+      if (sort === 'price_desc') return b.price - a.price;
+      if (sort === 'rating') return b.ratingAvg - a.ratingAvg;
+      return b.seatsTaken - a.seatsTaken;
+    });
+  }, [q, category, level, maxPrice, sort]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-brand-gradient">
-          Explore Courses
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Filter by category, level, or budget and reserve your seat
-        </p>
-      </div>
-
-      <div className="mb-8 grid gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-6">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Search courses..."
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none lg:col-span-2"
-        />
-
-        <select
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
-        >
-          <option value="">All Categories</option>
-          <option value="Web Development">Web Development</option>
-          <option value="Backend">Backend</option>
-          <option value="Design & UI">Design &amp; UI</option>
-          <option value="Data Science">Data Science</option>
-        </select>
-
-        <select
-          value={level}
-          onChange={(e) => {
-            setLevel(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
-        >
-          <option value="">All Levels</option>
-          <option value="Beginner">Beginner</option>
-          <option value="Intermediate">Intermediate</option>
-          <option value="Advanced">Advanced</option>
-        </select>
-
-        <div className="flex gap-2">
-          <input
-            type="number"
-            min={0}
-            value={minPrice}
-            onChange={(e) => {
-              setMinPrice(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Min ৳"
-            className="w-1/2 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900"
+    <div className="w-full bg-white pb-20">
+      {/* Header Band */}
+      <section className="w-full border-b border-gray-100 bg-gradient-to-b from-emerald-50/40 to-white py-12">
+        <div className="mx-auto max-w-7xl px-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            Cohort Catalog
+          </span>
+          <BlurText
+            as="h1"
+            trigger="mount"
+            text="Explore Live Cohorts"
+            className="mt-2 text-3xl font-bold tracking-tight text-brand-gradient sm:text-4xl"
           />
-          <input
-            type="number"
-            min={0}
-            value={maxPrice}
-            onChange={(e) => {
-              setMaxPrice(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Max ৳"
-            className="w-1/2 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900"
-          />
-        </div>
+          <p className="mt-2 max-w-2xl text-sm text-gray-600 sm:text-base">
+            Filter by category, skill level, or budget and reserve a capped seat
+            before the batch fills.
+          </p>
 
-        <select
-          value={sort}
-          onChange={(e) => {
-            setSort(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
-        >
-          <option value="newest">Newest</option>
-          <option value="popular">Most Popular</option>
-          <option value="rating">Top Rated</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
-        </select>
-      </div>
-
-      {isLoading && (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div
-              key={n}
-              className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-100"
-            />
-          ))}
-        </div>
-      )}
-
-      {isError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-          Failed to load courses.{' '}
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="font-semibold underline"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {!isLoading && !isError && courses.length === 0 && (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-10 text-center text-sm text-gray-600">
-          No courses matched your filters.
-        </div>
-      )}
-
-      {!isLoading && !isError && courses.length > 0 && (
-        <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => {
-              const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
+          {/* Category Pills */}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => {
+              const active = category === cat;
               return (
-                <Link
-                  key={course._id}
-                  href={`/courses/${course.slug}`}
-                  className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400 hover:shadow-sm"
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                    active
+                      ? 'bg-[#40E59D] font-semibold text-gray-950 shadow-2xs'
+                      : 'border border-gray-200 bg-white text-gray-700 hover:border-emerald-300'
+                  }`}
                 >
-                  <div>
-                    <div className="flex items-center justify-between text-xs font-medium text-gray-500">
-                      <span className="rounded-md bg-gray-100 px-2 py-0.5 text-gray-700">
-                        {course.category}
-                      </span>
-                      <span>{course.level}</span>
-                    </div>
-                    <h2 className="mt-3 text-lg font-bold text-gray-900">
-                      {course.title}
-                    </h2>
-                    <p className="mt-2 line-clamp-2 text-sm text-gray-600">
-                      {course.summary}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 text-sm">
-                    <span className="font-bold text-gray-900">
-                      ৳{course.price.toLocaleString()}
-                    </span>
-                    <span
-                      className={`text-xs font-medium ${
-                        seatsLeft > 0 ? 'text-emerald-700' : 'text-red-600'
-                      }`}
-                    >
-                      {seatsLeft > 0 ? `${seatsLeft} seats left` : 'Full'}
-                    </span>
-                  </div>
-                </Link>
+                  {cat}
+                </button>
               );
             })}
           </div>
+        </div>
+      </section>
 
-          <div className="mt-8 flex items-center justify-between text-sm">
-            <span className="text-gray-500">
-              Page {meta.page} of {meta.totalPages} ({meta.total} courses)
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= meta.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-50"
-              >
-                Next
-              </button>
+      {/* Filter Bar & Grid */}
+      <section className="mx-auto max-w-7xl px-4 pt-8">
+        <div className="mb-8 grid gap-4 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-center">
+          <div className="relative lg:col-span-5">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search cohorts, topics, or tags..."
+              className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900"
+            >
+              {LEVELS.map((lv) => (
+                <option key={lv} value={lv}>
+                  {lv}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 lg:col-span-3">
+            <SlidersHorizontal className="size-4 shrink-0 text-emerald-700" />
+            <div className="flex-1">
+              <div className="flex justify-between text-[11px] font-medium text-gray-600">
+                <span>Max Fee</span>
+                <span className="font-bold text-gray-900">
+                  ৳{maxPrice.toLocaleString()}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={2000}
+                max={6000}
+                step={500}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="w-full accent-[#14B8A6]"
+              />
             </div>
           </div>
-        </>
-      )}
+
+          <div className="lg:col-span-2">
+            <select
+              value={sort}
+              onChange={(e) =>
+                setSort(
+                  e.target.value as
+                    | 'popular'
+                    | 'price_asc'
+                    | 'price_desc'
+                    | 'rating'
+                )
+              }
+              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900"
+            >
+              <option value="popular">Most Popular</option>
+              <option value="rating">Top Rated</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-12 text-center">
+            <p className="text-sm font-medium text-gray-700">
+              No cohorts matched your current filters.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setQ('');
+                setCategory('All');
+                setLevel('All Levels');
+                setMaxPrice(6000);
+              }}
+              className="mt-4 rounded-xl bg-[#40E59D] px-4 py-2 text-xs font-semibold text-gray-950"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((course) => {
+              const seatsLeft = Math.max(0, course.capacity - course.seatsTaken);
+              const fillPct = Math.min(
+                100,
+                Math.round(
+                  (course.seatsTaken / Math.max(1, course.capacity)) * 100
+                )
+              );
+
+              return (
+                <TiltCard
+                  key={course._id}
+                  maxTilt={3}
+                  hoverScale={1.01}
+                  className="h-full"
+                >
+                  <Link
+                    href={`/courses/${course.slug}`}
+                    className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:border-teal-400 hover:shadow-md"
+                  >
+                    <div>
+                      <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
+                        <img
+                          src={course.coverUrl}
+                          alt={course.title}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                        />
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 shadow-xs backdrop-blur">
+                          <span className="size-1.5 rounded-full bg-[#40E59D]" />
+                          {seatsLeft} seats left
+                        </span>
+                      </div>
+
+                      <div className="p-6 pb-0">
+                        <div className="flex items-center justify-between text-xs font-medium text-gray-500">
+                          <span className="rounded-md bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">
+                            {course.category}
+                          </span>
+                          <span>
+                            {course.level} • ★ {course.ratingAvg.toFixed(1)}
+                          </span>
+                        </div>
+                        <h2 className="mt-3 text-lg font-bold text-gray-900 group-hover:text-emerald-800">
+                          {course.title}
+                        </h2>
+                        <p className="mt-2 line-clamp-2 text-sm text-gray-600">
+                          {course.summary}
+                        </p>
+
+                        <div className="mt-4 flex items-center gap-2.5">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-[#40E59D]/25 text-xs font-bold text-emerald-900">
+                            {course.instructorInitials}
+                          </span>
+                          <span className="text-xs text-gray-600">
+                            {course.instructorName} • Starts{' '}
+                            {new Date(course.startDate).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 space-y-2.5 border-t border-gray-100 px-6 pb-6 pt-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-lg font-bold text-gray-950">
+                          ৳{course.price.toLocaleString()}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-700">
+                          {fillPct}% filled ({seatsLeft}/{course.capacity} open)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                        <div
+                          className="h-full bg-brand-glow"
+                          style={{ width: `${fillPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </Link>
+                </TiltCard>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

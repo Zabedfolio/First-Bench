@@ -1,14 +1,15 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { Lock, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { Footer } from '@/components/shared/Footer';
 import { Navbar } from '@/components/shared/Navbar';
-import { apiFetch } from '@/lib/api';
+import { MOCK_COURSES, MOCK_STUDENT_ENROLLMENTS } from '@/lib/mockData';
 
 const billingSchema = z.object({
   cusName: z.string().trim().min(2, 'Enter your full name').max(100),
@@ -18,177 +19,154 @@ const billingSchema = z.object({
 
 type BillingInput = z.infer<typeof billingSchema>;
 
-interface EnrollmentItem {
-  _id: string;
-  status: string;
-  amount: number;
-  expiresAt?: string;
-  code: string;
-  courseId?: {
-    title: string;
-    slug: string;
-  };
-}
-
 function CheckoutContent() {
   const params = useParams<{ enrollmentId: string }>();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const router = useRouter();
 
-  const { data: enrollmentsRes, isLoading } = useQuery({
-    queryKey: ['my-enrollments'],
-    queryFn: () => apiFetch<EnrollmentItem[]>('/enrollments/mine'),
-  });
-
-  const enrollment = enrollmentsRes?.data.find(
+  const enrollment = MOCK_STUDENT_ENROLLMENTS.find(
     (e) => e._id === params.enrollmentId
   );
+  const course =
+    MOCK_COURSES.find((c) => c._id === params.enrollmentId) ||
+    MOCK_COURSES.find((c) => c._id === enrollment?.courseId) ||
+    MOCK_COURSES[0];
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<BillingInput>({
     resolver: zodResolver(billingSchema),
+    defaultValues: {
+      cusName: 'Amina Rahman',
+      cusPhone: '01700000000',
+      cusAddress: 'Dhaka, Bangladesh',
+    },
   });
 
-  const payMutation = useMutation({
-    mutationFn: (values: BillingInput) =>
-      apiFetch<{ gatewayUrl: string; tranId: string }>('/payments/init', {
-        method: 'POST',
-        body: JSON.stringify({
-          enrollmentId: params.enrollmentId,
-          ...values,
-        }),
-      }),
-    onSuccess: (res) => {
-      window.location.href = res.data.gatewayUrl;
-    },
-    onError: (err) => {
-      setServerError(
-        err instanceof Error ? err.message : 'Payment initialization failed'
-      );
-    },
-  });
+  async function onSubmit(_values: BillingInput) {
+    const tranId = `FB-20261223-${Math.floor(1000 + Math.random() * 9000)}`;
+    router.push(`/payment/success?tranId=${encodeURIComponent(tranId)}`);
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex min-h-screen flex-col bg-gray-50">
       <Navbar />
-      <main className="mx-auto max-w-xl px-4 py-12">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
         <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-          <h1 className="text-2xl font-bold text-brand-gradient">
-            Complete Enrollment
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Enter your billing details to proceed to SSLCommerz. Card details
-            are entered only on the SSLCommerz checkout page.
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Step 2 of 2 • Billing Details
+              </span>
+              <h1 className="mt-1 text-2xl font-bold text-brand-gradient">
+                Complete Enrollment
+              </h1>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+              <Lock className="size-3.5" />
+              30:00 Hold Active
+            </span>
+          </div>
+
+          <p className="mt-2 text-sm text-gray-500">
+            Enter your billing details below. Card details are entered only on
+            the SSLCommerz checkout page.
           </p>
 
-          {isLoading && (
-            <div className="mt-6 h-24 animate-pulse rounded-xl bg-gray-100" />
-          )}
-
-          {!isLoading && !enrollment && (
-            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-              Pending enrollment not found or hold expired.{' '}
-              <Link href="/courses" className="font-semibold underline">
-                Browse courses
-              </Link>
+          <div className="mt-6 flex items-center gap-4 rounded-xl border border-gray-200 bg-gray-50/80 p-4">
+            <img
+              src={course.coverUrl}
+              alt={course.title}
+              className="h-16 w-28 rounded-lg object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold text-gray-900">{course.title}</p>
+              <p className="text-xs text-gray-500">
+                {course.instructorName} • Hold Code:{' '}
+                <span className="font-mono font-semibold">
+                  {enrollment?.code || '482915'}
+                </span>
+              </p>
             </div>
-          )}
+            <div className="text-right">
+              <p className="text-lg font-bold text-gray-950">
+                ৳{course.price.toLocaleString()}
+              </p>
+              <p className="text-[11px] text-emerald-700">BDT</p>
+            </div>
+          </div>
 
-          {enrollment && (
-            <>
-              <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm">
-                <div className="flex justify-between font-semibold text-gray-900">
-                  <span>{enrollment.courseId?.title || 'Course Seat'}</span>
-                  <span>৳{enrollment.amount.toLocaleString()}</span>
-                </div>
-                <div className="mt-1 flex justify-between text-xs text-gray-500">
-                  <span>Hold Code: {enrollment.code}</span>
-                  <span>Status: {enrollment.status}</span>
-                </div>
-              </div>
-
-              {serverError && (
-                <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                  {serverError}
-                </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Billing Name
+              </label>
+              <input
+                type="text"
+                {...register('cusName')}
+                className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
+              />
+              {errors.cusName && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.cusName.message}
+                </p>
               )}
+            </div>
 
-              <form
-                onSubmit={handleSubmit((vals) => {
-                  setServerError(null);
-                  payMutation.mutate(vals);
-                })}
-                className="mt-6 space-y-4"
-              >
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Billing Name
-                  </label>
-                  <input
-                    type="text"
-                    {...register('cusName')}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
-                    placeholder="Amina Rahman"
-                  />
-                  {errors.cusName && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {errors.cusName.message}
-                    </p>
-                  )}
-                </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Phone Number
+              </label>
+              <input
+                type="tel"
+                {...register('cusPhone')}
+                className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
+              />
+              {errors.cusPhone && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.cusPhone.message}
+                </p>
+              )}
+            </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    {...register('cusPhone')}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
-                    placeholder="01700000000"
-                  />
-                  {errors.cusPhone && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {errors.cusPhone.message}
-                    </p>
-                  )}
-                </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Billing Address
+              </label>
+              <input
+                type="text"
+                {...register('cusAddress')}
+                className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
+              />
+              {errors.cusAddress && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.cusAddress.message}
+                </p>
+              )}
+            </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Billing Address
-                  </label>
-                  <input
-                    type="text"
-                    {...register('cusAddress')}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
-                    placeholder="Dhaka, Bangladesh"
-                  />
-                  {errors.cusAddress && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {errors.cusAddress.message}
-                    </p>
-                  )}
-                </div>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full rounded-xl bg-[#40E59D] px-4 py-3.5 text-sm font-semibold text-gray-950 shadow-xs transition hover:bg-[#34d38e] disabled:opacity-50"
+            >
+              Pay ৳{course.price.toLocaleString()} with SSLCommerz
+            </button>
+          </form>
 
-                <button
-                  type="submit"
-                  disabled={
-                    payMutation.isPending || enrollment.status !== 'pending'
-                  }
-                  className="w-full rounded-xl bg-[#40E59D] px-4 py-3 text-sm font-semibold text-gray-950 transition hover:bg-[#34d38e] disabled:opacity-50"
-                >
-                  {payMutation.isPending
-                    ? 'Redirecting to SSLCommerz...'
-                    : `Pay ৳${enrollment.amount.toLocaleString()} with SSLCommerz`}
-                </button>
-              </form>
-            </>
-          )}
+          <div className="mt-5 flex items-center justify-between text-xs text-gray-500">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="size-4 text-emerald-700" />
+              Verified SSLCommerz Sandbox Flow
+            </span>
+            <Link href="/courses" className="font-medium hover:underline">
+              Cancel &amp; return
+            </Link>
+          </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }
